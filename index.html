@@ -422,6 +422,13 @@ html{scroll-padding-top:calc(var(--hh,124px) + 8px)}
  nav{margin:6px 0 0;gap:0;scroll-padding-inline:16px}
  nav a{font-size:14.5px;padding:11px 10px 12px}
 }
+
+/* button label fit */
+.bar>*:not(nav){flex:none}
+.bar .btn,.lang,.badge{white-space:nowrap}
+.btn{text-align:center;line-height:1.35;padding-block:8px}
+.row>.btn{flex:none;max-width:100%}
+@media(max-width:420px){.row>.btn{white-space:normal}}
 </style>
 </head>
 <body>
