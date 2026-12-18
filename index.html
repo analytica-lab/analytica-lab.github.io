@@ -121,6 +121,7 @@ svg .lab{fill:var(--soft);font:12px "IBM Plex Mono",monospace}
 
 
 .tint{background:var(--tint);border-block:1px solid var(--rule)}
+.tint .plate svg,.tint .thumb,.tint canvas.ad{background:var(--bg)}
 .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 72px;align-items:end;margin-bottom:clamp(32px,4vw,56px)}
 @media(max-width:820px){.head{grid-template-columns:minmax(0,1fr)}}
 .kick{font:500 13px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;display:block}
@@ -300,6 +301,9 @@ main>section:first-child{padding-block:0}
 .fig.dots{width:100%;max-width:min(100%,calc((100svh - 77px - 150px)*600/430));margin-inline:auto}
 @media(max-width:1439px){.hero{min-height:calc(100svh - 128px)}.fig.dots{max-width:min(100%,calc((100svh - 128px - 150px)*600/430))}}
 @media(max-width:820px){.hero{min-height:0;padding-block:28px 44px}.fig.dots{max-width:min(100%,calc(62svh*600/430))}}
+@media(min-width:961px){#packages{padding-block:clamp(28px,6vh,72px)}#packages .head{margin-bottom:clamp(18px,3.2vh,36px)}
+ .pkc{padding:22px 24px}.pkc h3{margin-top:8px}.pkc .for{padding-bottom:12px}.pkc ul{margin:10px 0 16px}.pkc li{padding:4px 0;font-size:15px;line-height:1.5}.pkc li svg{margin-top:3px}
+ .meter{grid-template-columns:repeat(12,minmax(0,12px));gap:6px;margin-top:12px}.pkc .btn{min-height:44px}.pknote{margin-top:16px}}
 @media(max-height:820px) and (min-width:961px){.pkc{padding:22px}.pkc li{padding:5px 0;font-size:15px}.pkc .for{padding-bottom:12px}.pkc ul{margin:10px 0 16px}.meter{margin-top:10px}
  form.quick{gap:11px;padding:22px}.quick input,.quick select{min-height:42px;padding:8px 12px}.quick textarea{min-height:76px}.lines{margin-top:22px}}
 /* contact channels */
@@ -318,9 +322,21 @@ footer .social{margin-top:0}
 /* advanced + reporting */
 @media(min-width:1440px){nav{flex:0 1 auto;overflow-x:auto;scrollbar-width:none;gap:2px}nav::-webkit-scrollbar{display:none}nav a{padding:12px 9px}}
 @media(max-width:820px){.rgp{min-height:420px}}
-.adv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,24px)}
-@media(max-width:960px){.adv{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.adv{grid-template-columns:minmax(0,1fr)}}
+.adv{--g:clamp(14px,1.6vw,22px);--n:4;display:flex;gap:var(--g);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:6px 2px 10px;outline:none}
+.adv::-webkit-scrollbar{display:none}
+.adv>article{flex:0 0 calc((100% - (var(--n) - 1)*var(--g))/var(--n));scroll-snap-align:start}
+@media(max-width:1199px){.adv{--n:3}}
+@media(max-width:900px){.adv{--n:2}}
+@media(max-width:560px){.adv{--n:1.15}}
+@media(prefers-reduced-motion:reduce){.adv{scroll-behavior:auto}}
+.advnav{display:flex;align-items:center;gap:14px;margin-top:10px}
+.arw{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:var(--bg);color:var(--navy);display:grid;place-items:center;cursor:pointer;padding:0;transition:border-color .3s,background .3s}
+.arw:hover{border-color:var(--blue)}
+.arw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html[dir=rtl] .arw svg{transform:scaleX(-1)}
+.advbar{flex:1;height:2px;background:var(--rule);border-radius:2px;position:relative;overflow:hidden}
+.advbar i{position:absolute;top:0;bottom:0;inset-inline-start:0;width:var(--w,25%);transform:translateX(var(--x,0));background:var(--accent);border-radius:2px;transition:transform .4s ease,width .4s ease}
+html[dir=rtl] .advbar i{transform:translateX(calc(-1*var(--x,0)))}
 .adv article{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:16px 16px 18px;transition:border-color .3s,transform .35s ease}
 .adv article:hover{border-color:var(--blue);transform:translateY(-2px)}
 canvas.ad{display:block;width:100%;height:96px;margin-bottom:14px;background:var(--tint);border-radius:8px}
@@ -395,6 +411,17 @@ html[lang=ar] .chips{justify-content:flex-end}
 @media(prefers-reduced-motion:reduce){.chain::after,.chain .cd{transition:none}}
 @media(prefers-reduced-motion:reduce){.js .chk li,.js .chk path{opacity:1;transform:none;stroke-dashoffset:0;animation:none}.adv article,.adv article:hover{transition:none;transform:none}}
 @media(max-height:820px) and (min-width:961px){canvas.ad{height:84px;margin-bottom:10px}.adv article{padding:14px}.rgp{min-height:300px}.chk li{padding:7px 0}}
+
+/* mobile header fix */
+nav a{flex:none}
+html{scroll-padding-top:calc(var(--hh,124px) + 8px)}
+@media(max-width:600px){
+ header .bar{padding-block:6px 0!important;min-height:0;column-gap:8px}
+ .logo{width:92px}
+ .lang,.theme{min-height:40px;height:40px}.theme{width:40px}
+ nav{margin:6px 0 0;gap:0;scroll-padding-inline:16px}
+ nav a{font-size:14.5px;padding:11px 10px 12px}
+}
 </style>
 </head>
 <body>
@@ -468,7 +495,24 @@ html[lang=ar] .chips{justify-content:flex-end}
   </div>
  </section>
 
- <section class="band" id="expertise">
+ <section class="band" id="review">
+  <div class="wrap">
+   <div class="head">
+    <h2><span class="ar">سلسلة المراجعة</span><span class="en">The review chain</span></h2>
+    <p class="lead"><span class="ar">يمر كل عمل بهذه المراحل قبل أن يصلك، حتى تعرف مقدار المراجعة وراء كل رقم في ملفك.</span><span class="en">Every job passes through these stages before it reaches you, so you know how much checking stands behind each number in your file.</span></p>
+   </div>
+   <ol class="chain" id="chain">
+    <li><span class="cd" aria-hidden="true">01</span><h3><span class="ar">فحص البيانات وتنظيفها</span><span class="en">Data audit and cleaning</span></h3><p><span class="ar">نراجع كل متغير بحثاً عن القيم الناقصة والشاذة والمستحيلة، ونوثّق كل تعديل في نسخة منفصلة من البيانات.</span><span class="en">We check every variable for missing, outlying and impossible values, and record every change in a separate copy of the data.</span></p></li>
+    <li><span class="cd" aria-hidden="true">02</span><h3><span class="ar">خطة التحليل</span><span class="en">Analysis plan</span></h3><p><span class="ar">نطابق كل اختبار مع هدف البحث وتصميم الدراسة ونوع المتغير قبل البدء.</span><span class="en">We match each test to the research aim, the study design and the variable type before starting.</span></p></li>
+    <li><span class="cd" aria-hidden="true">03</span><h3><span class="ar">التحليل</span><span class="en">Analysis</span></h3><p><span class="ar">يُجرى في ملف شيفرة يمكن إعادة تشغيله، وتُفحص افتراضات كل اختبار قبل الاعتماد عليه.</span><span class="en">Run in a script that can be rerun, with each test's assumptions checked before it is relied on.</span></p></li>
+    <li><span class="cd" aria-hidden="true">04</span><h3><span class="ar">مراجعة إحصائية مستقلة</span><span class="en">Independent statistical review</span></h3><p><span class="ar">تراجع التحليل أستاذة جامعية في طب المجتمع والإحصاء الحيوي.</span><span class="en">The analysis is reviewed by a university professor of community medicine and biostatistics.</span></p></li>
+    <li><span class="cd" aria-hidden="true">05</span><h3><span class="ar">مراجعة منهجية وتحريرية</span><span class="en">Methods and writing review</span></h3><p><span class="ar">نطابق النص مع قائمة التحقق الخاصة بالتصميم، والأرقام في النص مع الجداول.</span><span class="en">We check the text against the checklist for the design, and the numbers in the text against the tables.</span></p></li>
+    <li><span class="cd" aria-hidden="true">06</span><h3><span class="ar">مراجعة نهائية ثم تعديلاتك</span><span class="en">Final review, then your revisions</span></h3><p><span class="ar">مراجعة أخيرة قبل التسليم، ثم ملاحظاتك وملاحظات المشرف حسب الباقة.</span><span class="en">A last review before delivery, then your comments and your supervisor's as your package covers.</span></p></li>
+   </ol>
+  </div>
+ </section>
+
+ <section class="band tint" id="expertise">
   <div class="wrap">
    <div class="head">
     <h2><span class="ar">التخصصات والطرق الإحصائية</span><span class="en">Specialties and methods</span></h2>
@@ -480,13 +524,20 @@ html[lang=ar] .chips{justify-content:flex-end}
  </section>
 
 
- <section class="band tint" id="advanced">
+ <section class="band" id="advanced">
   <div class="wrap">
    <div class="head">
     <h2><span class="ar">التحليلات المتقدمة</span><span class="en">Advanced methods</span></h2>
     <p class="lead"><span class="ar">طرق نختارها حين يتطلبها سؤال البحث وتسمح بها البيانات. نشرح لك سبب اختيار كل طريقة وافتراضاتها وحدودها، حتى تعرضها وتدافع عنها أمام اللجنة والمحكّمين.</span><span class="en">Methods we choose when the research question calls for them and the data allow them. We explain why each method was chosen, its assumptions and its limits, so you can present and defend it to the committee and the reviewers.</span></p>
    </div>
-   <div class="adv" id="adv"></div>
+   <div class="advwrap">
+    <div class="adv" id="adv" tabindex="0" aria-roledescription="carousel"></div>
+    <div class="advnav">
+     <button type="button" class="arw" id="advprev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="vh"><span class="ar">السابق</span><span class="en">Previous</span></span></button>
+     <div class="advbar" aria-hidden="true"><i></i></div>
+     <button type="button" class="arw" id="advnext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="vh"><span class="ar">التالي</span><span class="en">Next</span></span></button>
+    </div>
+   </div>
    <div class="aiw">
     <div>
      <span class="tag"><bdi>TRIPOD+AI · CLAIM · CONSORT-AI</bdi></span>
@@ -504,7 +555,7 @@ html[lang=ar] .chips{justify-content:flex-end}
   </div>
  </section>
 
- <section class="band" id="reporting">
+ <section class="band tint" id="reporting">
   <div class="wrap">
    <div class="head">
     <h2><span class="ar">الالتزام بإرشادات الإبلاغ</span><span class="en">Reporting guidelines</span></h2>
@@ -531,7 +582,7 @@ html[lang=ar] .chips{justify-content:flex-end}
   </div>
  </section>
 
- <section class="band tint" id="deliverables">
+ <section class="band" id="deliverables">
   <div class="wrap">
    <div class="head">
     <h2><span class="ar">ما تستلمه</span><span class="en">What you receive</span></h2>
@@ -541,7 +592,7 @@ html[lang=ar] .chips{justify-content:flex-end}
   </div>
  </section>
 
- <section class="band" id="packages">
+ <section class="band tint" id="packages">
   <div class="wrap">
    <div class="head">
     <h2><span class="ar">الباقات</span><span class="en">Packages</span></h2>
@@ -552,7 +603,7 @@ html[lang=ar] .chips{justify-content:flex-end}
   </div>
  </section>
 
- <section class="band tint" id="process">
+ <section class="band" id="process">
   <div class="wrap">
    <div class="head">
     <h2><span class="ar">خطوات العمل</span><span class="en">How it works</span></h2>
@@ -567,7 +618,7 @@ html[lang=ar] .chips{justify-content:flex-end}
   </div>
  </section>
 
- <section class="band" id="insights">
+ <section class="band tint" id="insights">
   <div class="wrap">
    <div class="head">
     <h2><span class="ar">ملاحظات منهجية</span><span class="en">Methods notes</span></h2>
@@ -577,22 +628,6 @@ html[lang=ar] .chips{justify-content:flex-end}
   </div>
  </section>
 
- <section class="band tint" id="review">
-  <div class="wrap">
-   <div class="head">
-    <h2><span class="ar">سلسلة المراجعة</span><span class="en">The review chain</span></h2>
-    <p class="lead"><span class="ar">يمر كل عمل بهذه المراحل قبل أن يصلك، حتى تعرف مقدار المراجعة وراء كل رقم في ملفك.</span><span class="en">Every job passes through these stages before it reaches you, so you know how much checking stands behind each number in your file.</span></p>
-   </div>
-   <ol class="chain" id="chain">
-    <li><span class="cd" aria-hidden="true">01</span><h3><span class="ar">فحص البيانات وتنظيفها</span><span class="en">Data audit and cleaning</span></h3><p><span class="ar">نراجع كل متغير بحثاً عن القيم الناقصة والشاذة والمستحيلة، ونوثّق كل تعديل في نسخة منفصلة من البيانات.</span><span class="en">We check every variable for missing, outlying and impossible values, and record every change in a separate copy of the data.</span></p></li>
-    <li><span class="cd" aria-hidden="true">02</span><h3><span class="ar">خطة التحليل</span><span class="en">Analysis plan</span></h3><p><span class="ar">نطابق كل اختبار مع هدف البحث وتصميم الدراسة ونوع المتغير قبل البدء.</span><span class="en">We match each test to the research aim, the study design and the variable type before starting.</span></p></li>
-    <li><span class="cd" aria-hidden="true">03</span><h3><span class="ar">التحليل</span><span class="en">Analysis</span></h3><p><span class="ar">يُجرى في ملف شيفرة يمكن إعادة تشغيله، وتُفحص افتراضات كل اختبار قبل الاعتماد عليه.</span><span class="en">Run in a script that can be rerun, with each test's assumptions checked before it is relied on.</span></p></li>
-    <li><span class="cd" aria-hidden="true">04</span><h3><span class="ar">مراجعة إحصائية مستقلة</span><span class="en">Independent statistical review</span></h3><p><span class="ar">تراجع التحليل أستاذة جامعية في طب المجتمع والإحصاء الحيوي.</span><span class="en">The analysis is reviewed by a university professor of community medicine and biostatistics.</span></p></li>
-    <li><span class="cd" aria-hidden="true">05</span><h3><span class="ar">مراجعة منهجية وتحريرية</span><span class="en">Methods and writing review</span></h3><p><span class="ar">نطابق النص مع قائمة التحقق الخاصة بالتصميم، والأرقام في النص مع الجداول.</span><span class="en">We check the text against the checklist for the design, and the numbers in the text against the tables.</span></p></li>
-    <li><span class="cd" aria-hidden="true">06</span><h3><span class="ar">مراجعة نهائية ثم تعديلاتك</span><span class="en">Final review, then your revisions</span></h3><p><span class="ar">مراجعة أخيرة قبل التسليم، ثم ملاحظاتك وملاحظات المشرف حسب الباقة.</span><span class="en">A last review before delivery, then your comments and your supervisor's as your package covers.</span></p></li>
-   </ol>
-  </div>
- </section>
 
  <section class="band cta" id="contact">
   <canvas class="field" id="field" aria-hidden="true"></canvas>
@@ -865,6 +900,7 @@ $('quick').addEventListener('submit',e=>{
 });
 
 
+{const hd=document.querySelector('header'),setH=()=>document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');setH();addEventListener('resize',setH);if(window.ResizeObserver)new ResizeObserver(setH).observe(hd)}
 {const tabs=[...document.querySelectorAll('#nav a')],nv=$('nav');
  const setA=id=>tabs.forEach(t=>{const on=t.getAttribute('href')==='#'+id;if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current');
   if(on&&nv.scrollWidth>nv.clientWidth+2){const r=t.getBoundingClientRect(),n=nv.getBoundingClientRect();if(r.left<n.left||r.right>n.right)nv.scrollBy({left:(r.left+r.width/2)-(n.left+n.width/2),behavior:'smooth'})}});
@@ -1009,6 +1045,21 @@ root.classList.add('js');
  document.querySelectorAll('canvas.demo').forEach(cv=>{const k=cv.dataset.demo;
   addLoop(cv,D[k],{still:k==='paired'?4.5:5,init:L=>{if(k==='conf'&&!L.pts){L.pts=[];for(let i=0;i<26;i++){const g=i%2,x=g?.5+.46*Math.random():.04+.46*Math.random();const y=g?.62+.28*(x-.5)+(Math.random()-.5)*.12:.2+.28*x+(Math.random()-.5)*.12;L.pts.push([x,y,g])}}}})});
 
+ /* advanced methods: one row that moves on by itself, pauses on hover */
+ {const tr=$('adv'),bar=document.querySelector('.advbar i');if(tr){let hold=false,vis=false,lastUser=0;
+  const rtl=()=>getComputedStyle(tr).direction==='rtl';
+  const step=()=>{const a=tr.querySelector('article');return a?a.getBoundingClientRect().width+parseFloat(getComputedStyle(tr).columnGap||0):tr.clientWidth};
+  const sto=x=>tr.scrollTo?tr.scrollTo({left:x}):(tr.scrollLeft=x),sby=x=>tr.scrollBy?tr.scrollBy({left:x}):(tr.scrollLeft+=x);
+  const pos=()=>Math.abs(tr.scrollLeft),max=()=>Math.max(0,tr.scrollWidth-tr.clientWidth);
+  const go=d=>{const m=max();if(d>0&&pos()>=m-4){sto(0);return}if(d<0&&pos()<=4){sto((rtl()?-1:1)*m);return}sby((rtl()?-1:1)*d*step())};
+  const sync=()=>{if(!bar)return;const m=max(),w=tr.scrollWidth?tr.clientWidth/tr.scrollWidth:1;bar.parentElement.style.setProperty('--w',(w*100)+'%');bar.style.setProperty('--x',(m?pos()/m*(1-w)/w*100:0)+'%')};
+  tr.addEventListener('scroll',()=>requestAnimationFrame(sync),{passive:true});addEventListener('resize',sync);$('lang').addEventListener('click',()=>setTimeout(()=>{sto(0);sync()},60));sync();
+  $('advnext').addEventListener('click',()=>{lastUser=Date.now();go(1)});$('advprev').addEventListener('click',()=>{lastUser=Date.now();go(-1)});
+  tr.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();lastUser=Date.now();go((e.key==='ArrowRight')!==rtl()?1:-1)}});
+  ['pointerenter','focusin'].forEach(ev=>tr.addEventListener(ev,()=>{hold=true}));['pointerleave','focusout'].forEach(ev=>tr.addEventListener(ev,()=>{hold=false}));
+  tr.addEventListener('touchstart',()=>{lastUser=Date.now()},{passive:true});
+  if(!reduce&&'IntersectionObserver' in window){new IntersectionObserver(es=>{vis=es[0].isIntersecting}).observe(tr);
+   setInterval(()=>{if(vis&&!hold&&!document.hidden&&Date.now()-lastUser>9000)go(1)},4500)}}}
  /* review chain: each stage lights in turn */
  {const ch=$('chain');if(ch){const li=[...ch.querySelectorAll('li')],n=li.length;let i=-1,vis=false;
   const set=k=>{li.forEach((l,j)=>{l.classList.toggle('done',j<=k);l.classList.toggle('on',j===k)});ch.style.setProperty('--p',k<0?0:k/(n-1))};
