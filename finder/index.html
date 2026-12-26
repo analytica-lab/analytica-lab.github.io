@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytica Topic Studio — اختيار وتصميم فكرة رسالة الماجستير والدكتوراه الطبية</title>
+  <meta name="description" content="أداة مجانية من Analytica Lab لاختيار موضوع رسالة الماجستير أو الدكتوراه الطبية بناءً على إمكانيات مستشفاك، مع فلاتر جانبية وبحث حي في PubMed، وتوليد Variations مبتكرة، وخريطة زمنية تفاعلية للمنهجية.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="../icon.png">
+  <script>try{var t=localStorage.getItem('analytica-ui');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-ui',t)}catch(e){}</script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="catalog.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body id="top">
+
+<!-- Print Header (visible only on PDF export for Supervisor Meeting) -->
+<div class="print-banner wrap">
+  <strong>Analytica Medical Research Consultancy · Topic &amp; Methodology Proposal Sheet</strong><br>
+  <span style="font-size:12px;color:#555;">Generated via Analytica Topic Studio — https://analytica-lab.github.io/</span>
+</div>
+
+<!-- =======================================================================
+     HEADER (Exact Analytica Lab Editorial Header)
+     ======================================================================= -->
+<header class="site-header">
+  <div class="wrap bar">
+    <a href="#top" class="brand" aria-label="Analytica Topic Studio Home">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M6 44C14 44 17 18 27 18C37 18 39 38 47 38C52 38 55 28 58 22" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="27" cy="18" r="3.5" fill="var(--accent)"/>
+        <circle cx="47" cy="38" r="3.5" fill="var(--blue)"/>
+        <line x1="6" y1="50" x2="58" y2="50" stroke="var(--rule)" stroke-width="2"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name ltr">Analytica <span style="color:var(--accent);font-weight:500;">Topic Studio</span></span>
+        <span class="brand-sub ar">تصميم أفكار رسائل الماجستير والدكتوراه الطبية</span>
+        <span class="brand-sub en">Medical Thesis Topic &amp; Methodology Designer</span>
+      </span>
+    </a>
+
+    <nav class="main-nav" aria-label="Primary">
+      <a href="../#tools"><span class="ar">← Analytica</span><span class="en">← Analytica</span></a>
+      <a href="#workspace" id="navStudioTab" aria-current="true"><span class="ar">تصميم فكرة رسالة</span><span class="en">Topic Studio</span></a>
+      <a href="#studio" id="navStudio" class="hidden"><span class="ar">تفصيل الـ Variation</span><span class="en">Variation Studio</span></a>
+      <a href="#timeline" id="navTimeline" class="hidden"><span class="ar">خريطة المنهجية</span><span class="en">Timeline</span></a>
+      <a href="#analytica-cta"><span class="ar">إعداد البروتوكول</span><span class="en">Protocol Support</span></a>
+    </nav>
+
+    <div class="controls">
+      <button type="button" id="themeBtn" class="icon-btn" aria-label="Toggle theme" aria-pressed="false">
+        <svg id="themeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <button type="button" id="langBtn" class="lang-btn">English</button>
+      <a href="#analytica-cta" class="btn sm">
+        <span class="ar">اطلب بروتوكولك</span>
+        <span class="en">Request Protocol</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- =======================================================================
+     COMPACT EDITORIAL HERO BAR + ANALYTICA INTERACTIVE DOT-CLOUD CANVAS
+     ======================================================================= -->
+<section class="band" style="padding-block: clamp(20px, 2.8vw, 34px);">
+  <div class="wrap hero-compact">
+    <div>
+      <span class="kick ltr">ANALYTICA LAB · FREE THESIS TOPIC DESIGNER</span>
+      <h1>
+        <span class="ar">اختار فكرة رسالة ماجستير أو دكتوراه على مقاس إمكانيات مستشفاك.</span>
+        <span class="en">Find a feasible, publishable MSc or MD thesis topic tailored to your hospital.</span>
+      </h1>
+      <p class="lead">
+        <span class="ar">حدّد إمكانيات المكان والفلاتر من القائمة الجانبية، وتصفح الدراسات المنشورة على <bdi class="ltr">PubMed</bdi> مباشرة هنا، ثم اصنع عليها <bdi class="ltr">Variation</bdi> أصيل وخريطة منهجية تفاعلية جاهزة للمشرف.</span>
+        <span class="en">Pick your center's capabilities and filters in the sidebar, browse real PubMed anchor studies right here, then craft a non-duplicated Variation &amp; interactive thesis timeline.</span>
+      </p>
+      <div class="row" style="margin-top:16px;">
+        <button type="button" id="quickDemoBtn" class="btn sm">
+          <span class="ar">جرّب مثال حي (NLR في Sepsis بالـ ICU)</span>
+          <span class="en">Try Live Example (ICU Sepsis NLR)</span>
+        </button>
+      </div>
+    </div>
+
+    <figure class="hero-fig no-print">
+      <canvas id="heroCanvas" aria-label="3D rotating globe of medical research ideas"></canvas>
+      <div id="globeTooltip" class="globe-tooltip hidden"></div>
+    </figure>
+  </div>
+
+</section>
+
+<!-- =======================================================================
+     MAIN WORKSPACE: STICKY FILTER SIDEBAR + PUBLISHED PAPERS & STUDIO
+     ======================================================================= -->
+<section id="workspace" class="band tint" style="padding-top:26px;">
+  <div class="wrap">
+    <div class="workspace-toolbar no-print">
+      <button type="button" id="sidebarToggleBtn" class="btn sm ghost" aria-expanded="true">
+        <span id="sbToggleLabelAr" class="ar">◧ طيّ القائمة الجانبية للفلاتر</span>
+        <span id="sbToggleLabelEn" class="en">◧ Hide Filter Sidebar</span>
+      </button>
+      <button type="button" id="resetFiltersBtn" class="btn sm ghost" style="border-color:var(--rule);color:var(--soft);">
+        <span class="ar">↺ إعادة ضبط الفلاتر</span>
+        <span class="en">↺ Reset Filters</span>
+      </button>
+    </div>
+
+    <div id="workspaceLayout" class="workspace-layout">
+      <!-- ==================== COLLAPSIBLE STICKY SIDEBAR FILTERS ==================== -->
+      <aside id="filtersSidebar" class="filters-sidebar no-print" aria-label="Filters and Center Capabilities">
+        <details class="sb-section" open>
+          <summary class="sb-title">
+            <span><span class="ar">البحث والفلاتر الأساسية</span><span class="en">Search &amp; Core Filters</span></span>
+          </summary>
+
+          <div class="sb-stack">
+            <div class="field-group">
+              <label for="fKeyword"><span class="ar">كلمة مفتاحية (اختياري)</span><span class="en">Keyword (optional)</span></label>
+              <input type="text" id="fKeyword" placeholder="sepsis, NLR, weaning, stroke..." class="ltr">
+            </div>
+
+            <button type="button" id="searchBtn" class="btn sm" style="width:100%;">
+              <span class="ar">ابحث في PubMed الآن</span>
+              <span class="en">Search Live PubMed</span>
+            </button>
+
+            <div class="field-group">
+              <label for="fSpecialty"><span class="ar">التخصص الطبي</span><span class="en">Medical Specialty</span></label>
+              <select id="fSpecialty"></select>
+            </div>
+
+            <div class="sb-grid-2">
+              <div class="field-group">
+                <label for="fDegree"><span class="ar">الدرجة</span><span class="en">Degree</span></label>
+                <select id="fDegree">
+                  <option value="msc">MSc (ماجستير)</option>
+                  <option value="md">MD / PhD</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="fDuration"><span class="ar">المدة المتاحة</span><span class="en">Duration</span></label>
+                <select id="fDuration">
+                  <option value="6">3–6 شهور</option>
+                  <option value="9" selected>6–9 شهور</option>
+                  <option value="12">9–12 شهر</option>
+                  <option value="18">12–24 شهر</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="fNovelty"><span class="ar">مستوى الجِدة (Novelty)</span><span class="en">Novelty Level</span></label>
+              <select id="fNovelty">
+                <option value="semi_novel" selected>Semi-Novel — شبه جديد (الأفضل للماجستير)</option>
+                <option value="proven">Proven — مثبت وسريع التنفيذ</option>
+                <option value="novel">Novel — جديد ومبتكر (أنسب للدكتوراه)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="fPopulation"><span class="ar">فئة المرضى (Population)</span><span class="en">Target Population</span></label>
+              <select id="fPopulation">
+                <option value="any">كل الفئات (حسب التخصص)</option>
+                <option value="icu">العناية المركزة (ICU)</option>
+                <option value="adults">البالغون (Adults)</option>
+                <option value="elderly">كبار السن (≥65y)</option>
+                <option value="peds">الأطفال (Pediatrics)</option>
+                <option value="nicu">حديثو الولادة (NICU)</option>
+                <option value="ob">الحوامل (Obstetric)</option>
+                <option value="chronic">الأمراض المزمنة (DM/CKD/CLD)</option>
+                <option value="onco">الأورام (Oncology)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="fDesign"><span class="ar">تصميم الدراسة (Design)</span><span class="en">Study Design</span></label>
+              <select id="fDesign">
+                <option value="any">تلقائي (الأنسب لإمكانياتك)</option>
+                <option value="cross_sectional">Cross-Sectional</option>
+                <option value="case_control">Case-Control</option>
+                <option value="diagnostic">Diagnostic Accuracy (ROC)</option>
+                <option value="prospective_cohort">Prospective Cohort</option>
+                <option value="retrospective_cohort">Retrospective Cohort</option>
+                <option value="rct">RCT / Clinical Trial</option>
+                <option value="sys_review">Systematic Review / Meta-Analysis</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="fBudget"><span class="ar">الميزانية</span><span class="en">Budget</span></label>
+              <select id="fBudget">
+                <option value="zero" selected>صفر تكلفة (تحاليل روتينية فقط)</option>
+                <option value="low">ميزانية بسيطة</option>
+                <option value="funded">ميزانية متوسطة / كيتات ELISA</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <!-- Egyptian University & Supervisor Style Modifier -->
+        <details class="sb-section" open>
+          <summary class="sb-title">
+            <span><span class="ar">الجامعة والقسم والمشرف</span><span class="en">University, Dept. &amp; Supervisor</span></span>
+            <span class="pill-tag live">LIVE</span>
+          </summary>
+          <div class="sb-stack">
+            <div class="field-group">
+              <label for="fUniversity"><span class="ar">الجامعة المصرية</span><span class="en">Egyptian University</span></label>
+              <select id="fUniversity"></select>
+            </div>
+            <div class="field-group">
+              <label for="fDepartment"><span class="ar">القسم العلمي بالكلية (لتصفية أساتذة القسم بدقة)</span><span class="en">Academic Department (Narrows Supervisors)</span></label>
+              <select id="fDepartment"></select>
+            </div>
+            <div class="field-group">
+              <label for="fSupervisorSelect">
+                <span class="ar">المشرف / أستاذ القسم</span>
+                <span class="en">Department Supervisor / Senior Faculty</span>
+              </label>
+              <select id="fSupervisorSelect">
+                <option value="">— Select Univ. &amp; Dept. —</option>
+              </select>
+              <input type="text" id="fSupervisor" placeholder="e.g., Ahmed Hassan" class="ltr hidden" style="margin-top:6px;">
+              <div id="supLoadHint" style="font-size:11.5px;color:var(--soft);margin-top:4px;"></div>
+            </div>
+            <button type="button" id="analyzeSupBtn" class="btn sm ghost" style="width:100%;">
+              <span class="ar">تحليل أسلوب المشرف / الجامعة</span>
+              <span class="en">Analyze Supervisor / Univ. Style</span>
+            </button>
+          </div>
+        </details>
+
+        <!-- Hospital Capabilities Chips -->
+        <details class="sb-section" open>
+          <summary class="sb-title">
+            <span><span class="ar">إمكانيات المكان المتاحة</span><span class="en">Hospital Capabilities</span></span>
+            <span id="capCountBadge" class="pill-tag"></span>
+          </summary>
+          <div id="capChips" class="chip-grid"></div>
+        </details>
+
+        <!-- Study Modality Chips -->
+        <details class="sb-section" open>
+          <summary class="sb-title">
+            <span><span class="ar">نوعية الدراسة (Modality)</span><span class="en">Study Modality</span></span>
+            <span id="modCountBadge" class="pill-tag"></span>
+          </summary>
+          <div id="modChips" class="chip-grid"></div>
+        </details>
+      </aside>
+
+      <!-- ==================== MAIN CONTENT: PAPERS + STUDIO + TIMELINE ==================== -->
+      <main class="workspace-main">
+        <!-- Published Papers Grid (Always visible right on main page!) -->
+        <section id="pubmed">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;">
+            <div>
+              <span class="step-tag">PUBLISHED ANCHOR STUDIES · PUBMED</span>
+              <h2>
+                <span class="ar">الدراسات المنشورة المطابقة لفلاترك</span>
+                <span class="en">Published Anchor Studies Matching Your Filters</span>
+              </h2>
+            </div>
+            <span id="pubmedCountBadge" class="pill-tag"></span>
+          </div>
+
+          <div id="searchStatus" class="status-bar hidden"></div>
+          <div id="papersGrid" class="papers-grid"></div>
+        </section>
+
+        <!-- Variation Studio & Feasibility Scorecard -->
+        <section id="studio" class="hidden" style="margin-top:32px;padding-top:28px;border-top:1px solid var(--rule);">
+          <span class="step-tag">STEP 02 · VARIATION STUDIO &amp; FEASIBILITY SCORECARD</span>
+          <h2>
+            <span class="ar">فصّل الـ <bdi class="ltr">Variation</bdi> الخاص بك واحصل على مقترح رسالة جاهز</span>
+            <span class="en">Customize Your Scientific Variation &amp; Feasibility Brief</span>
+          </h2>
+
+          <div class="builder-card" style="margin-top:14px;border-inline-start:4px solid var(--navy);">
+            <div class="paper-meta" id="selectedAnchorMeta"></div>
+            <div id="selectedAnchorTitle" class="paper-title ltr" style="margin-top:6px;"></div>
+          </div>
+
+          <div class="builder-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <h3><span class="ar">اختر نوع أو أكثر من التعديلات الذكية (Variations) ثم حدّد الصيغة الدقيقة المناسبة لتخصصك:</span><span class="en">Choose Variations &amp; Pick Specialty-Matched Sub-Options:</span></h3>
+              <button type="button" id="luckyVarBtn" class="btn sm ghost">
+                <span class="ar">🎲 I'm Feeling Lucky (توليفة ذكية)</span>
+                <span class="en">🎲 I'm Feeling Lucky</span>
+              </button>
+            </div>
+            <div id="varGrid" class="var-grid"></div>
+            <div id="varSubOptionsBox" style="margin-top:16px;"></div>
+
+            <div class="field-group" style="margin-top:14px;">
+              <label for="customVarInput"><span class="ar">تفصيل إضافي خاص بقسمك (اختياري)</span><span class="en">Optional Custom Detail for Your Department</span></label>
+              <input type="text" id="customVarInput" placeholder="مثلاً: مرضى العناية المسنين ≥65 سنة + قياس Day 1 و Day 3...">
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="builder-card" style="margin-bottom:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <h3><span class="ar">العناوين المقترحة وإطار <bdi class="ltr">PICO</bdi></span><span class="en">Suggested Titles &amp; PICO</span></h3>
+                <span id="equatorBadge" class="pill-tag live"></span>
+              </div>
+
+              <div id="titlesList" style="margin-top:10px;"></div>
+              <div id="picoList" class="pico-list"></div>
+
+              <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--field);border:1px solid var(--fieldline);font-size:13.5px;">
+                <strong style="color:var(--navy);"><span class="ar">خطة التحليل الإحصائي المبدئية:</span><span class="en">Planned Statistical Approach:</span></strong>
+                <div id="statsPreview" style="color:var(--soft);margin-top:4px;"></div>
+                <div style="margin-top:6px;font-size:12.5px;color:var(--accent);">
+                  <span class="ar">* حساب حجم العينة الرسمي (Sample Size) وكتابة البروتوكول الكامل يتم تجهيزهم عبر <strong>Analytica Lab</strong>.</span>
+                  <span class="en">* Formal Sample Size Calculation and IRB-ready protocol writing are tailored by <strong>Analytica Lab</strong>.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="builder-card" style="margin-bottom:0;">
+              <h3><span class="ar">تقييم الواقعية وتحذيرات اللجنة</span><span class="en">Feasibility &amp; Committee Flags</span></h3>
+              <div class="score-ring-row">
+                <div id="feasScoreNum" class="score-big ok">88%</div>
+                <div>
+                  <div id="feasLabel" style="font-weight:600;color:var(--navy);font-size:14.5px;"></div>
+                  <div id="feasMeter" class="meter"></div>
+                </div>
+              </div>
+
+              <div id="paceBox" style="margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--tint);border:1px solid var(--rule);font-size:13px;"></div>
+              <div id="redFlagsContainer"></div>
+
+            </div>
+          </div>
+
+          <div class="builder-card" style="margin-top:18px;">
+            <span class="kick ltr">PUBMED NOVELTY RADAR &amp; SUPERVISOR ALIGNMENT</span>
+            <h3>
+              <span class="ar">رادار الأصالة في أبحاث جامعتك على PubMed وبصمة المشرف</span>
+              <span class="en">University PubMed Novelty Radar &amp; Supervisor DNA</span>
+            </h3>
+
+            <div class="row" style="margin-top:12px;">
+              <button type="button" id="runEgyptScanBtn" class="btn sm">
+                <span class="ar">تحديث فحص PubMed لجامعتك ومشرفك</span>
+                <span class="en">Refresh PubMed University &amp; Supervisor Scan</span>
+              </button>
+            </div>
+
+            <div id="egyptScanResult" class="status-bar hidden" style="margin-top:12px;line-height:1.7;"></div>
+          </div>
+
+          <div class="builder-card" style="margin-top:18px;">
+            <span class="kick ltr">SUPERVISOR MEETING READINESS</span>
+            <h3><span class="ar">بطاقة الجاهزية لمقابلة المشرف (أهم 4 أسئلة وإجاباتها)</span><span class="en">Supervisor Pitch Readiness (Top 4 Questions)</span></h3>
+            <div id="pitchGrid" class="pitch-grid"></div>
+          </div>
+        </section>
+
+        <!-- Interactive 6-Stage Methodology Map & Gantt Timeline -->
+        <section id="timeline" class="hidden" style="margin-top:32px;padding-top:28px;border-top:1px solid var(--rule);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+              <span class="step-tag">STEP 03 · INTERACTIVE METHODOLOGY MAP &amp; GANTT TIMELINE</span>
+              <h2>
+                <span class="ar">خريطة منهجية الرسالة من الـ <bdi class="ltr">IRB</bdi> والـ <bdi class="ltr">Recruitment</bdi> حتى الـ <bdi class="ltr">Last Follow-Up</bdi></span>
+                <span class="en">Interactive Study Methodology Map &amp; Gantt Timeline</span>
+              </h2>
+            </div>
+            <button type="button" id="printBriefBtn" class="btn sm ghost no-print">
+              <span class="ar">طباعة ملخص الفكرة للمشرف (PDF)</span>
+              <span class="en">Print Supervisor Proposal (PDF)</span>
+            </button>
+          </div>
+
+          <div class="chain-wrap">
+            <div class="chain-rail" aria-hidden="true"><div id="chainRailFill" class="chain-rail-fill"></div></div>
+            <div id="phaseChain" class="chain"></div>
+          </div>
+          <div id="phaseDetail" class="phase-detail anim-in"></div>
+
+          <div class="gantt-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <h3><span class="ar">الجدول الزمني التفاعلي للرسالة (Gantt Roadmap)</span><span class="en">Dynamic Month-by-Month Gantt Schedule</span></h3>
+              <span id="ganttTotalBadge" class="pill-tag"></span>
+            </div>
+            <canvas id="ganttCanvas"></canvas>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     ANALYTICA LAB CONVERSION BAND (Exact match to analytica-lab.github.io)
+     ======================================================================= -->
+<section id="analytica-cta" class="band cta">
+  <div class="wrap">
+    <div class="cta-grid">
+      <div>
+        <span class="kick" style="color:#ee8a66;">ANALYTICA MEDICAL RESEARCH CONSULTANCY</span>
+        <h2 style="color:#fff;">
+          <span class="ar">اخترت فكرتك؟ خلّي فريق <bdi class="ltr">Analytica Lab</bdi> يجهّزلك البروتوكول وحساب العينة والتحليل الإحصائي.</span>
+          <span class="en">Picked your topic? Let Analytica Lab craft your IRB protocol, sample size, and statistical analysis.</span>
+        </h2>
+        <p style="color:#b9cbe2;max-width:40em;margin:12px 0 0;font-size:15.5px;">
+          <span class="ar">فريق من الأطباء المتخصصين وأعضاء هيئة التدريس: كتابة بروتوكول متوافق مع <bdi class="ltr">SPIRIT / STROBE / STARD / CONSORT</bdi>، حساب حجم العينة علمياً، تصميم شيت الإدخال (<bdi class="ltr">CRF</bdi>)، التحليل الإحصائي بـ <bdi class="ltr">R · SPSS · JASP</bdi>، وحتى الرد على المحكمين للنشر الدولي.</span>
+          <span class="en">Specialist physicians and academic biostatisticians supporting your thesis from IRB protocol &amp; sample size calculation through CRF design, R/SPSS/JASP analysis, and international journal submission.</span>
+        </p>
+
+        <div class="row" style="margin-top:22px;">
+          <a id="waCtaBtn" href="https://wa.me/201289792832" target="_blank" rel="noopener" class="btn wa">
+            <span class="ar">أرسل تفاصيل فكرتك لـ Analytica Lab</span>
+            <span class="en">Send Your Topic Brief to Analytica Lab</span>
+          </a>
+          <button type="button" id="copyBriefBtn" class="btn white">
+            <span class="ar">نسخ ملخص الفكرة الكامل</span>
+            <span class="en">Copy Structured Topic Brief</span>
+          </button>
+          <a href="../" class="btn ghost-light">
+            <span class="ar">زيارة موقع Analytica Lab ↗</span>
+            <span class="en">Visit Analytica Lab ↗</span>
+          </a>
+        </div>
+        <div id="copyFeedback" style="margin-top:10px;font-size:13.5px;color:#5cd69a;" class="hidden"></div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.06);border:1px solid #34557f;border-radius:14px;padding:22px;">
+        <h3 style="color:#fff;margin-bottom:10px;">
+          <span class="ar">ماذا تحصل عليه مع Analytica Lab؟</span>
+          <span class="en">What You Get with Analytica Lab</span>
+        </h3>
+        <ul style="margin:0;padding-inline-start:18px;color:#cfe0f5;font-size:14px;display:grid;gap:8px;">
+          <li><span class="ar">بروتوكول رسالة كامل ومراجع موثقة من <bdi class="ltr">PubMed</bdi> + حساب حجم العينة بدقة.</span><span class="en">Complete IRB-ready protocol with verified PubMed citations &amp; formal sample size.</span></li>
+          <li><span class="ar">تصميم شيت جمع البيانات (Excel / REDCap) خالٍ من الأخطاء الإحصائية.</span><span class="en">Audit-ready Excel / REDCap data collection sheet tailored to your outcomes.</span></li>
+          <li><span class="ar">تحليل إحصائي احترافي (<bdi class="ltr">R · SPSS · JASP</bdi>) مع Effect Sizes و 95% CI ورسوم للنشر.</span><span class="en">Publication-grade R / SPSS / JASP analysis with effect sizes, 95% CIs &amp; figures.</span></li>
+          <li><span class="ar">دعم كتابة فصل النتائج والمناقشة والرد على ملاحظات المحكمين.</span><span class="en">Results &amp; Discussion support plus structured reply to journal reviewers.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap foot-inner">
+    <div style="color:var(--bandink);font-weight:500;">
+      <span class="ar">Analytica Topic Studio · إحدى أدوات Analytica لاستشارات البحث الطبي</span>
+      <span class="en">Analytica Topic Studio · A Free Tool by Analytica Medical Research Consultancy</span>
+    </div>
+    <div style="display:flex;gap:18px;align-items:center;">
+      <a href="../">analytica-lab.github.io</a>
+      <a href="#top"><span class="ar">إلى الأعلى ↑</span><span class="en">Back to top ↑</span></a>
+    </div>
+  </div>
+</footer>
+
+<a id="fabWa" class="fab-wa no-print" href="https://wa.me/201289792832" target="_blank" rel="noopener" title="تواصل مع Analytica Lab لكتابة البروتوكول" aria-label="Contact Analytica Lab">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+  </svg>
+</a>
+
+</body>
+</html>

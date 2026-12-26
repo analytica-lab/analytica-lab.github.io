@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytica Audit — Medical Excel Data Audit &amp; Forensics</title>
+  <meta name="description" content="100% client-side medical Excel data audit, physiological equation verification, fabrication forensics, and code-library and generator signature detection.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="../icon.png">
+  <script>try{var t=localStorage.getItem('analytica-ui');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-ui',t)}catch(e){}</script>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Spreadsheet and ZIP libraries, served from this site (no data leaves the browser) -->
+  <script src="vendor/jszip.min.js" defer></script>
+  <script src="vendor/xlsx.full.min.js" defer></script>
+  <script src="forensic-engine.js" defer></script>
+  <script src="ml-scorer.js" defer></script>
+  <script src="cleaner.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body id="top">
+
+<!-- =======================================================================
+     HEADER (Exact Analytica editorial navbar)
+     ======================================================================= -->
+<header class="site-header">
+  <div class="wrap bar">
+    <a href="#top" class="brand" aria-label="Analytica Audit Home">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M6 44C14 44 17 18 27 18C37 18 39 38 47 38C52 38 55 28 58 22" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="27" cy="18" r="3.5" fill="var(--accent)"/>
+        <circle cx="47" cy="38" r="3.5" fill="var(--blue)"/>
+        <line x1="6" y1="50" x2="58" y2="50" stroke="var(--rule)" stroke-width="2"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name ltr">Analytica <span style="color:var(--accent);font-weight:500;">Audit</span></span>
+        <span class="brand-sub ar">تدقيق البيانات الطبية والفحص الجنائي</span>
+        <span class="brand-sub en">Medical Data Audit &amp; Forensics</span>
+      </span>
+    </a>
+
+    <nav class="main-nav" aria-label="Primary">
+      <a href="../#tools"><span class="ar">← Analytica</span><span class="en">← Analytica</span></a>
+      <a href="#upload" aria-current="true"><span class="ar">فحص الملف</span><span class="en">Audit Sheet</span></a>
+      <a href="#report" id="navReport" class="hidden"><span class="ar">التقرير</span><span class="en">Report</span></a>
+      <a href="#charts" id="navCharts" class="hidden"><span class="ar">الرسوم</span><span class="en">Visuals</span></a>
+      <a href="#cleaning" id="navCleaning" class="hidden"><span class="ar">تنظيف لـ SPSS/R</span><span class="en">Clean &amp; Export</span></a>
+      <a href="#methodology"><span class="ar">المنهجية</span><span class="en">Methodology</span></a>
+    </nav>
+
+    <div class="controls">
+      <button type="button" id="themeBtn" class="icon-btn" aria-label="Toggle color theme" aria-pressed="false" title="Dark / Light">
+        <svg id="themeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <button type="button" id="langBtn" class="lang-btn">English</button>
+      <a href="#upload" class="btn sm">
+        <span class="ar">ارفع الشيت</span>
+        <span class="en">Upload .xlsx</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- =======================================================================
+     HERO + INTERACTIVE EXCEL DROPZONE
+     ======================================================================= -->
+<section id="upload" class="band">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick ltr">ANALYTICA AUDIT · 100% LOCAL IN-BROWSER</span>
+      <h1>
+        <span class="ar">تدقيق بيانات <bdi class="ltr">Excel</bdi> الطبية وكشف الفبركة وآثار أدوات التوليد قبل التحليل الإحصائي.</span>
+        <span class="en">Medical Excel data auditing, fabrication forensics, and generator trace detection before statistical analysis.</span>
+      </h1>
+      <p class="lead">
+        <span class="ar">ارفع شيت الدراسة ليتم فحصه لحظياً داخل متصفحك (دون إرسال بايت واحد لأي سيرفر): تشريح ملفات <bdi class="ltr">XML</bdi>، المعادلات الفسيولوجية للتخصصات، فخاخ <bdi class="ltr">Excel</bdi> الصامتة، واختبارات <bdi class="ltr">Carlisle / INSPECT-SR</bdi> مع ضوابط منع الاتهام الخاطئ.</span>
+        <span class="en">Drop any clinical spreadsheet for instant local inspection inside your browser (zero bytes uploaded): OOXML internals, specialty physiological equations, silent Excel traps, and Carlisle/INSPECT-SR forensics with False-Positive Guardrails.</span>
+      </p>
+
+      <div class="row">
+        <button type="button" id="demoFabBtn" class="btn">
+          <span class="ar">جرّب تحدي التدقيق (بيانات اصطناعية)</span>
+          <span class="en">Try Synthetic Audit Challenge</span>
+        </button>
+        <button type="button" id="demoCleanBtn" class="btn ghost">
+          <span class="ar">جرّب شيت سليم</span>
+          <span class="en">Try Clean Cohort</span>
+        </button>
+      </div>
+
+      <div class="facts">
+        <div>
+          <strong><span class="ar">خصوصية 100%</span><span class="en">100% Private</span></strong>
+          <span class="ar">يعمل محلياً داخل المتصفح — آمن لبيانات المرضى</span>
+          <span class="en">Runs locally in-browser — PHI never leaves your PC</span>
+        </div>
+        <div>
+          <strong><span class="ar">تشريح <bdi class="ltr">OOXML</bdi></span><span class="en">OOXML Forensics</span></strong>
+          <span class="ar"><bdi class="ltr">Code libraries · VeryHidden · IEEE 754</bdi></span>
+          <span class="en">Code libraries · VeryHidden · IEEE 754 floats</span>
+        </div>
+        <div>
+          <strong><span class="ar">فسيولوجيا طبية</span><span class="en">Clinical Physics</span></strong>
+          <span class="ar"><bdi class="ltr">ABG · Friedewald · Hb/Hct · BMI · OS/PFS</bdi></span>
+          <span class="en">ABG · Friedewald · Hb/Hct · BMI · OS/PFS</span>
+        </div>
+        <div>
+          <strong><span class="ar">تصدير فوري</span><span class="en">Instant Export</span></strong>
+          <span class="ar">تقرير <bdi class="ltr">PDF</bdi> للطباعة + <bdi class="ltr">Markdown</bdi> + <bdi class="ltr">JSON</bdi></span>
+          <span class="en">Print-ready PDF + Markdown + JSON</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="dropcard">
+      <span class="badge"><span class="ar">محلي 100% · آمن للـ PHI</span><span class="en">100% LOCAL · PHI-SAFE</span></span>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload Excel file">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/>
+          <polyline points="9 15 12 12 15 15"/>
+        </svg>
+        <div class="dropzone-title">
+          <span class="ar">اسحب ملف <bdi class="ltr">.xlsx</bdi> هنا أو اضغط للاختيار</span>
+          <span class="en">Drag &amp; drop your .xlsx file here, or click to browse</span>
+        </div>
+        <div class="dropzone-sub">
+          <span class="ar">يدعم <bdi class="ltr">.xlsx</bdi> (فحص كامل + XML) و <bdi class="ltr">.xls / .csv</bdi></span>
+          <span class="en">Supports .xlsx (full XML + statistical forensics) &amp; .xls / .csv</span>
+        </div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
+      </div>
+
+      <div id="filePill" class="file-pill hidden">
+        <span id="fileLabel" class="mono ltr"></span>
+        <button type="button" id="clearFileBtn" class="btn sm ghost" style="min-height:30px;padding:0 12px;font-size:12.5px;">
+          <span class="ar">تغيير</span><span class="en">Change</span>
+        </button>
+      </div>
+
+      <div class="config-row">
+        <div class="field-group">
+          <label for="sheetSelect"><span class="ar">ورقة العمل (Worksheet)</span><span class="en">Worksheet</span></label>
+          <select id="sheetSelect" disabled>
+            <option value="">— Auto —</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="groupSelect"><span class="ar">عمود المجموعة (اختياري للـ RCT)</span><span class="en">Group / Arm Column (optional)</span></label>
+          <select id="groupSelect" disabled>
+            <option value="">— Auto-detect —</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" id="runAuditBtn" class="btn" style="width:100%;margin-top:16px;" disabled>
+        <span class="ar">ابدأ التدقيق الجنائي وتوليد التقرير</span>
+        <span class="en">Run Forensic Audit &amp; Generate Report</span>
+      </button>
+
+      <div id="statusBar" class="status-bar hidden"></div>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     INTERACTIVE FORENSIC REPORT SECTION
+     ======================================================================= -->
+<section id="report" class="band tint hidden">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:22px;">
+      <div>
+        <span class="kick ltr">FORENSIC AUDIT REPORT</span>
+        <h2>
+          <span class="ar">نتائج التدقيق الجنائي للبيانات</span>
+          <span class="en">Forensic Data Audit Report</span>
+        </h2>
+      </div>
+      <div class="row no-print" style="margin-top:0;">
+        <button type="button" id="printPdfBtn" class="btn sm">
+          <span class="ar">طباعة / حفظ PDF</span><span class="en">Print / Save PDF</span>
+        </button>
+        <button type="button" id="exportMdBtn" class="btn sm ghost">
+          <span class="ar">تصدير Markdown</span><span class="en">Export .md</span>
+        </button>
+        <button type="button" id="exportJsonBtn" class="btn sm ghost">
+          <span class="ar">تصدير JSON</span><span class="en">Export .json</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Executive Verdict Banner -->
+    <div id="verdictCard" class="verdict-card">
+      <div class="verdict-top">
+        <div>
+          <div id="verdictBadge" class="verdict-badge"></div>
+          <h3 id="verdictTitle" style="font-size:21px;"></h3>
+          <p id="verdictSubtitle" style="margin:6px 0 0;color:var(--soft);font-size:14.5px;"></p>
+          <div class="meter-wrap">
+            <span style="font-size:13px;color:var(--soft);"><span class="ar">مؤشر السلامة:</span><span class="en">Integrity Meter:</span></span>
+            <div id="integrityMeter" class="meter" aria-hidden="true"></div>
+            <span id="integrityScoreTxt" class="mono" style="font-size:13px;color:var(--navy);"></span>
+          </div>
+        </div>
+        <div class="mono ltr" style="font-size:13px;color:var(--soft);text-align:end;" id="reportMetaStamp"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label"><span class="ar">أبعاد الشيت</span><span class="en">Dimensions</span></div>
+          <div id="kpiDim" class="kpi-val ltr">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="ar">علامات حمراء (RED)</span><span class="en">RED Flags</span></div>
+          <div id="kpiRed" class="kpi-val c-red">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="ar">تنبيهات (AMBER)</span><span class="en">AMBER Flags</span></div>
+          <div id="kpiAmber" class="kpi-val c-amber">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="ar">ملاحظات (INFO)</span><span class="en">INFO Notes</span></div>
+          <div id="kpiGreen" class="kpi-val c-green">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="ar">متغيرات رقمية</span><span class="en">Numeric Vars</span></div>
+          <div id="kpiNum" class="kpi-val">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="ar">احتمال الفبركة (ML)</span><span class="en">ML Risk Score</span></div>
+          <div id="kpiMl" class="kpi-val">—</div>
+        </div>
+      </div>
+
+      <!-- Calibrated ML Model Bar -->
+      <div class="ml-bar">
+        <div>
+          <span class="mono" style="font-size:12px;color:var(--accent);">ML FORENSIC SCORER</span>
+          <div id="mlModelLabel" style="font-size:13.5px;color:var(--navy);font-weight:500;"></div>
+          <div id="mlDrivers" class="sdv-chips" style="margin-top:6px;"></div>
+        </div>
+        <div class="no-print" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="file" id="modelFileInput" accept=".json" class="hidden">
+          <button type="button" id="loadModelBtn" class="btn sm ghost">
+            <span class="ar">تحميل موديل متدرّب (forensic_model.json)</span>
+            <span class="en">Load Custom forensic_model.json</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="guardrail-box">
+        <span class="ar"><strong>قاعدة تقاطع الأدلة (Convergence of Evidence):</strong> لا يوجد مؤشر آلي واحد يثبت الفبركة بمفرده. راجع عمود «السبب البريء المحتمل» دائماً، وتأكد من أي نتيجة مريبة عبر مراجعة مستندات المصدر (<bdi class="ltr">SDV</bdi>).</span>
+        <span class="en"><strong>Convergence of Evidence Guardrail:</strong> No single automated flag proves fabrication alone. Always review the False-Positive Guardrail column and confirm anomalies via neutral Source Data Verification (SDV).</span>
+      </div>
+    </div>
+
+    <!-- 6-Domain Overview Grid -->
+    <div id="domainGrid" class="domain-grid"></div>
+
+    <!-- Filterable Executive Findings Table -->
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+      <h3><span class="ar">جدول النتائج التفصيلي</span><span class="en">Detailed Findings Matrix</span></h3>
+      <div id="filterBar" class="filter-bar no-print" style="margin-bottom:0;">
+        <button type="button" class="filter-btn active" data-filter="ALL"><span class="ar">الكل</span><span class="en">All</span></button>
+        <button type="button" class="filter-btn" data-filter="RED">🔴 RED</button>
+        <button type="button" class="filter-btn" data-filter="AMBER">🟡 AMBER</button>
+        <button type="button" class="filter-btn" data-filter="GREEN">🟢 INFO</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="audit-table findings-table">
+        <thead>
+          <tr>
+            <th><span class="ar">الدرجة</span><span class="en">Severity</span></th>
+            <th><span class="ar">التصنيف</span><span class="en">Category</span></th>
+            <th><span class="ar">الملاحظة / المؤشر</span><span class="en">Finding</span></th>
+            <th><span class="ar">الدليل الرقمي</span><span class="en">Evidence</span></th>
+            <th><span class="ar">السبب البريء المحتمل (Guardrail)</span><span class="en">False-Positive Guardrail</span></th>
+          </tr>
+        </thead>
+        <tbody id="findingsBody"></tbody>
+      </table>
+    </div>
+
+    <!-- XML Snapshot & SDV Sample -->
+    <div class="two-col">
+      <div class="info-card">
+        <span class="kick ltr">OOXML ARCHIVE SNAPSHOT</span>
+        <h3><span class="ar">التشريح التقني لملف <bdi class="ltr">.xlsx</bdi></span><span class="en">Excel XML &amp; Metadata Snapshot</span></h3>
+        <div id="xmlMetaList" class="meta-list"></div>
+      </div>
+
+      <div class="info-card">
+        <span class="kick ltr">SOURCE DATA VERIFICATION (SDV)</span>
+        <h3><span class="ar">خطة التحقق من المصدر والتوصيات</span><span class="en">Recommended Next Steps &amp; SDV Sample</span></h3>
+        <div id="triageAdvice" style="margin-top:12px;font-size:14.5px;color:var(--soft);"></div>
+        <div style="margin-top:14px;font-size:13.5px;font-weight:600;color:var(--navy);">
+          <span class="ar">عينة عشوائية مقترحة للمطابقة مع ملفات المستشفى / المعمل (8 حالات):</span>
+          <span class="en">Suggested Random Patient Sample for Source Data Verification (8 records):</span>
+        </div>
+        <div id="sdvChips" class="sdv-chips"></div>
+      </div>
+    </div>
+
+    <!-- Numeric Summary Profile -->
+    <div style="margin-top:28px;">
+      <h3 style="margin-bottom:12px;"><span class="ar">ملف المتغيرات الرقمية</span><span class="en">Numeric Variable Summary Profile</span></h3>
+      <div class="table-wrap">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th><span class="ar">المتغير</span><span class="en">Column</span></th>
+              <th style="text-align:end;">N</th>
+              <th style="text-align:end;">Missing %</th>
+              <th style="text-align:end;">Mean</th>
+              <th style="text-align:end;">SD</th>
+              <th style="text-align:end;">Median</th>
+              <th style="text-align:end;">Min</th>
+              <th style="text-align:end;">Max</th>
+              <th style="text-align:end;">Skew</th>
+              <th>Clip</th>
+            </tr>
+          </thead>
+          <tbody id="summaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     VISUAL FORENSIC CHARTS SECTION
+     ======================================================================= -->
+<section id="charts" class="band hidden">
+  <div class="wrap">
+    <span class="kick ltr">FORENSIC VISUALIZATIONS</span>
+    <h2 style="margin-bottom:22px;">
+      <span class="ar">الرسوم البيانية التشخيصية</span>
+      <span class="en">Diagnostic Forensic Plots</span>
+    </h2>
+
+    <div class="charts-grid">
+      <!-- Chart 1: Terminal Digit Preference -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div>
+            <h3><span class="ar">توزيع آخر خانة عشرية (Terminal Digit)</span><span class="en">Terminal Digit Distribution</span></h3>
+            <span id="tdMeta" class="mono" style="font-size:12.5px;color:var(--soft);"></span>
+          </div>
+          <select id="tdVarSelect" aria-label="Select variable for terminal digit plot"></select>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="tdCanvas" class="forensic-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Biological Correlation Heatmap -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div>
+            <h3><span class="ar">خريطة الارتباطات البيولوجية (Correlation Matrix)</span><span class="en">Biological Correlation Heatmap</span></h3>
+            <span style="font-size:12.5px;color:var(--soft);"><span class="ar">كشف تفكك العلاقات الفسيولوجية الطبيعية</span><span class="en">Detects uncoupled synthetic columns</span></span>
+          </div>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="corrCanvas" class="forensic-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 3: Missingness Profile -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div>
+            <h3><span class="ar">خريطة القيم المفقودة (Missingness %)</span><span class="en">Variable Missingness Profile</span></h3>
+            <span style="font-size:12.5px;color:var(--soft);"><span class="ar">كشف الصفر المثالي أو الـ MCAR الثابت</span><span class="en">Detects 0% perfection or fixed synthetic MCAR</span></span>
+          </div>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="missCanvas" class="forensic-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 4: Carlisle Baseline P-Values -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div>
+            <h3><span class="ar">توزيع Baseline P-values (مؤشر Carlisle)</span><span class="en">Group P-Value Distribution (Carlisle)</span></h3>
+            <span id="carlisleMeta" class="mono" style="font-size:12.5px;color:var(--soft);"></span>
+          </div>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="carlisleCanvas" class="forensic-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     DATA CLEANING & SPSS / R / JASP / STATA EXPORT STUDIO
+     ======================================================================= -->
+<section id="cleaning" class="band tint hidden">
+  <div class="wrap">
+    <span class="kick ltr">SMART DATA CLEANING STUDIO · READ-ONLY ON RAW DATA</span>
+    <h2>
+      <span class="ar">تنظيف البيانات وتصديرها جاهزة لـ <bdi class="ltr">SPSS · R · JASP · Stata</bdi></span>
+      <span class="en">Data Cleaning Studio &amp; Software-Ready Exports</span>
+    </h2>
+    <p class="lead" style="margin-bottom:22px;">
+      <span class="ar">لا يتم تعديل ملفك الأصلي أبداً — يتم إنشاء نسخة نظيفة + كود استيراد وتعريف متغيرات (<bdi class="ltr">.sps / .R / .do</bdi>) + سجل تنظيف موثّق (<bdi class="ltr">Data_Cleaning_Log.md</bdi>).</span>
+      <span class="en">Your raw file is never modified — exports a cleaned working dataset + companion import/labelling syntax (.sps / .R / .do) + a reproducible Data_Cleaning_Log.md.</span>
+    </p>
+
+    <div class="two-col" style="margin-top:0;">
+      <div class="info-card">
+        <h3><span class="ar">1. خيارات التنظيف</span><span class="en">1. Cleaning Rules</span></h3>
+        <div class="check-grid" id="cleanOptions">
+          <label class="chk"><input type="checkbox" id="optRemovePhi" checked><span><span class="ar">حذف أعمدة بيانات المرضى التعريفية (PHI)</span><span class="en">Drop PHI identifier columns</span></span></label>
+          <label class="chk"><input type="checkbox" id="optRemoveDups" checked><span><span class="ar">حذف الصفوف المكررة تماماً (Duplicates)</span><span class="en">Remove exact duplicate rows</span></span></label>
+          <label class="chk"><input type="checkbox" id="optTrimSpaces" checked><span><span class="ar">إزالة المسافات والرموز المخفية (Unicode)</span><span class="en">Trim whitespace &amp; invisible Unicode</span></span></label>
+          <label class="chk"><input type="checkbox" id="optStdCase" checked><span><span class="ar">توحيد حالة الحروف في الفئات (htn → HTN)</span><span class="en">Unify inconsistent category casing</span></span></label>
+          <label class="chk"><input type="checkbox" id="optDecimalComma" checked><span><span class="ar">إصلاح الفاصلة العشرية الأوروبية (12,5 → 12.5)</span><span class="en">Fix decimal commas (12,5 → 12.5)</span></span></label>
+          <label class="chk"><input type="checkbox" id="optIsoDates" checked><span><span class="ar">توحيد التواريخ لصيغة ISO (YYYY-MM-DD)</span><span class="en">Standardize dates to ISO (YYYY-MM-DD)</span></span></label>
+          <label class="chk"><input type="checkbox" id="optZeroMissing" checked><span><span class="ar">تحويل الأصفار المستحيلة (Age=0, BP=0) إلى Missing</span><span class="en">Recode impossible zeros (Age/BP=0) to NA</span></span></label>
+          <label class="chk"><input type="checkbox" id="optRecomputeBmi" checked><span><span class="ar">إعادة حساب عمود BMI من الوزن والطول</span><span class="en">Append recomputed BMI_recomputed</span></span></label>
+          <label class="chk"><input type="checkbox" id="optNumericCats" checked><span><span class="ar">ترميز الفئات رقمياً لـ SPSS/Stata مع Value Labels</span><span class="en">Numeric-code categories for SPSS/Stata + Labels</span></span></label>
+        </div>
+
+        <div class="field-group" style="margin-top:14px;">
+          <label for="optLodMode"><span class="ar">معالجة القيم المقيّدة بحد الكشف (&lt;0.01 / &gt;1000):</span><span class="en">Censored Lab Values (&lt;LOD / &gt;LOQ) Rule:</span></label>
+          <select id="optLodMode">
+            <option value="lod_sqrt2">LOD / √2 (Recommended standard)</option>
+            <option value="lod_half">LOD / 2</option>
+            <option value="na">Set to Missing (NA)</option>
+            <option value="keep">Keep original string as-is</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3><span class="ar">2. اختر البرنامج الإحصائي المستهدف</span><span class="en">2. Target Statistical Software</span></h3>
+        <div id="targetPills" class="filter-bar" style="margin-top:12px;">
+          <button type="button" class="filter-btn active" data-target="spss">SPSS (.csv + .sps)</button>
+          <button type="button" class="filter-btn" data-target="r">R (.csv + .R)</button>
+          <button type="button" class="filter-btn" data-target="jasp">JASP / Jamovi (.csv)</button>
+          <button type="button" class="filter-btn" data-target="stata">Stata (.csv + .do)</button>
+          <button type="button" class="filter-btn" data-target="excel">Clean Excel (.xlsx)</button>
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <button type="button" id="previewCleanBtn" class="btn sm ghost">
+            <span class="ar">معاينة خطة التنظيف</span><span class="en">Preview Cleaning Log</span>
+          </button>
+          <button type="button" id="downloadCleanBtn" class="btn sm">
+            <span class="ar">تنزيل الحزمة النظيفة (.zip)</span><span class="en">Download Clean Bundle (.zip)</span>
+          </button>
+        </div>
+
+        <div id="cleanPreviewBox" class="clean-preview hidden"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     METHODOLOGY OVERVIEW BAND
+     ======================================================================= -->
+<section id="methodology" class="band tint">
+  <div class="wrap">
+    <span class="kick ltr">THREE-LAYER ARCHITECTURE</span>
+    <h2>
+      <span class="ar">ماذا يفحص المحرك الجنائي في ثوانٍ؟</span>
+      <span class="en">What the forensic engine checks in seconds</span>
+    </h2>
+    <div class="method-grid">
+      <article class="method-card">
+        <span class="n">01</span>
+        <h3><span class="ar">نظافة البيانات والمنطق الفسيولوجي</span><span class="en">Data Hygiene &amp; Clinical Physiology</span></h3>
+        <p>
+          <span class="ar">رصد بيانات المرضى التعريفية (<bdi class="ltr">PHI</bdi>)، فخاخ <bdi class="ltr">Excel</bdi> الصامتة (الفرز الجزئي، السحب التلقائي، انقلاب التواريخ)، إعادة حساب <bdi class="ltr">BMI</bdi>، ومعادلات التخصصات (<bdi class="ltr">ABG Henderson-Hasselbalch</bdi>، <bdi class="ltr">Friedewald</bdi>، <bdi class="ltr">Hb/Hct</bdi>، <bdi class="ltr">OS/PFS</bdi>).</span>
+          <span class="en">Detects PHI exposure, silent Excel traps (Partial Column Sort, Drag-Fill, Auto-Date), recomputes derived scores, and checks coupled specialty equations (ABG Henderson–Hasselbalch, Friedewald lipids, Hb/Hct, OS/PFS).</span>
+        </p>
+      </article>
+
+      <article class="method-card">
+        <span class="n">02</span>
+        <h3><span class="ar">الاختبارات الإحصائية الجنائية</span><span class="en">Statistical Fabrication Forensics</span></h3>
+        <p>
+          <span class="ar">كشف تفكك الارتباطات البيولوجية، الصفوف شبه المتطابقة (<bdi class="ltr">Near-Duplicates</bdi>)، القيم الشاذة متعددة المتغيرات (<bdi class="ltr">Mahalanobis</bdi>)، تفضيل الرقم الأخير، <bdi class="ltr">Runs Test</bdi>، انحراف البلوكات، شبح تحويل الوحدات، ومؤشر <bdi class="ltr">Carlisle</bdi>.</span>
+          <span class="en">Tests biological decoupling, pairwise near-duplicates, Mahalanobis multivariate outliers, terminal digit uniformity, Wald–Wolfowitz runs, block drift ANOVA, unit-conversion ghosts, and Carlisle RCT baseline P-values.</span>
+        </p>
+      </article>
+
+      <article class="method-card">
+        <span class="n">03</span>
+        <h3><span class="ar">تشريح <bdi class="ltr">OOXML</bdi> وكشف الكود وأدوات التوليد</span><span class="en">OOXML Dissection &amp; Code/Generator Detection</span></h3>
+        <p>
+          <span class="ar">فك ملف <bdi class="ltr">.xlsx</bdi> داخلياً لفحص <bdi class="ltr">core.xml / app.xml</bdi>، الشيتات المخفية بعمق (<bdi class="ltr">VeryHidden</bdi>)، آثار <bdi class="ltr">IEEE 754</bdi>، قص الحواف (<bdi class="ltr">np.clip</bdi>)، تسرب القيم السالبة (<bdi class="ltr">CTGAN</bdi>)، وكلمات أدوات التوليد المخفية.</span>
+          <span class="en">Unpacks .xlsx archives in-browser to inspect core.xml/app.xml, VeryHidden sheets, IEEE 754 float artifacts, hard boundary clipping, CTGAN negative smearing, and hidden synthetic keywords.</span>
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     DARK NAVY FOOTER BAND (Exact match to analytica-lab.github.io)
+     ======================================================================= -->
+<footer class="site-footer">
+  <div class="wrap foot-inner">
+    <div class="foot-brand">
+      <span class="ar">Analytica Audit · استشارات البحث الطبي — فحص محلي 100% داخل المتصفح</span>
+      <span class="en">Analytica Audit · Medical Research Consultancy — 100% Client-Side Forensics</span>
+    </div>
+    <div style="display:flex;gap:18px;align-items:center;">
+      <a href="https://analytica-lab.github.io/" target="_blank" rel="noopener">Analytica Lab</a>
+      <a href="#top"><span class="ar">إلى الأعلى ↑</span><span class="en">Back to top ↑</span></a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
