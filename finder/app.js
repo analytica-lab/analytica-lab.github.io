@@ -243,6 +243,7 @@
   async function searchPublishedStudies(autoSelectFirst = false, customTermOverride = null) {
     const reqId = ++searchReqSeq;
     globeSpinBoost = 0.035;
+    if ($("quickTopics")) $("quickTopics").classList.add("hidden");
     const ar = isAr();
     const st = $("searchStatus");
     st.textContent = ar ? "جاري البحث الحي في قاعدة بيانات PubMed (NCBI) لجلب دراسات حقيقية موثّقة..." : "Querying live PubMed (NCBI E-utilities) for verified published studies...";
@@ -302,6 +303,218 @@
     renderPapers();
     if (autoSelectFirst && state.papers.length) {
       selectAnchorPaper(state.papers[0]);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Quick path: skip the remaining filters and suggest 5 topics
+  // -------------------------------------------------------------------------
+  const QUICK_VARS = ["diff_pop", "serial_time", "diff_pop", "serial_time", "diff_pop"];
+  // Title words that keep each suggestion inside the chosen specialty
+  const SPEC_HINTS = {
+    icu: [/sepsis|septic|intensive care|\bicu\b|critically ill|ventilat|shock|resuscitat/i],
+    cardio: [/cardi|heart|coronary|myocard|atrial|ventric|hypertens|valv/i],
+    internal: [/diabet|metabolic|thyroid|obes|insulin|glyc|lipid|hypertens/i],
+    chest: [/pneumon|copd|pulmonar|lung|respirat|asthma|ventilat|tubercul/i],
+    peds: [/child|pediatric|paediatric|neonat|infant|newborn|preterm infant|nicu|picu|adolescen/i, /cerclage|pregnan|maternal|gestational|women/i],
+    obgyn: [/pregnan|preeclampsia|pre-eclampsia|eclampsia|cesarean|caesarean|obstetric|miscarriage|gestation|ovari|uter|endometri|labou?r|preterm birth|placent|fetal|women/i],
+    surgery: [/surg|operative|appendic|cholecyst|laparoscop|hernia|anastomo|gastrectomy|colectomy|colorectal|pancrea|trauma/i, /cerclage|coronary|cardiac surgery|newborn|neonat/i],
+    anesthesia: [/anesth|anaesth|nerve block|analges|intubat|airway|sedation|postoperative|delirium/i],
+    neuro: [/stroke|epilep|seizure|neuro|cerebral|brain|dementia|parkinson|multiple sclerosis|migraine/i],
+    nephro: [/kidney|renal|dialysis|nephr|\baki\b|\bckd\b/i],
+    hepato: [/liver|cirrho|hepat|pancrea|bowel|colitis|crohn|gastro|varic|biliary/i],
+    onco: [/cancer|carcinoma|tumou?r|oncolog|lymphoma|leuk|chemotherap|malignan|metasta/i],
+    ortho: [/fracture|arthroplast|orthop|bone|spine|spinal|knee|hip|osteo|tendon/i],
+    ophth: [/retin|glaucoma|cataract|ocular|\beye|macul|optic|cornea|uveit|myopi/i],
+    psych: [/depress|schizophren|bipolar|anxiety|psychiat|psychos|suicid|autism|adhd/i],
+    derm: [/psoria|dermat|eczema|acne|vitiligo|skin|alopecia|urticaria|melanoma/i],
+  };
+  function fitsSpecialty(title) {
+    const h = SPEC_HINTS[$("fSpecialty").value];
+    if (!h) return true;
+    return h[0].test(title) && !(h[1] && h[1].test(title));
+  }
+  let quickList = [];
+
+  function applyQuickDefaults() {
+    const md = $("fDegree").value === "md";
+    $("fNovelty").value = md ? "novel" : "semi_novel";
+    $("fDuration").value = md ? "18" : "9";
+    $("fPopulation").value = "any";
+    $("fDesign").value = "any";
+    $("fBudget").value = "zero";
+  }
+
+  async function fetchQuickAnchors() {
+    const specId = $("fSpecialty").value;
+    const spec = window.TopicCatalog.SPECIALTIES.find((s) => s.id === specId) || window.TopicCatalog.SPECIALTIES[0];
+    const kw = $("fKeyword").value.trim();
+    const parts = [
+      `(${spec.mesh})`,
+      '(predictor[Title] OR predictors[Title] OR predicts[Title] OR predicting[Title] OR "prognostic value"[Title] OR "predictive value"[Title] OR "diagnostic accuracy"[Title] OR "diagnostic value"[Title] OR "prognostic accuracy"[Title])',
+      '(ratio[Title] OR score[Title] OR index[Title] OR level[Title] OR levels[Title] OR ultrasound[Title] OR biomarker[Title] OR marker[Title])',
+      "hasabstract",
+      '("2019"[Date - Publication] : "3000"[Date - Publication])',
+    ];
+    if (kw) parts.push(`(${kw}[Title/Abstract])`);
+    const term = encodeURIComponent(`${parts.join(" AND ")} NOT (review[Publication Type] OR "meta-analysis"[Title] OR "systematic review"[Title] OR "case report"[Title])`);
+    const esRes = await pubmedFetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=60&sort=relevance&term=${term}`);
+    if (!esRes.ok) return [];
+    const ids = (await esRes.json())?.esearchresult?.idlist || [];
+    if (!ids.length) return [];
+    const sumRes = await pubmedFetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${ids.join(",")}`);
+    if (!sumRes.ok) return [];
+    const sumData = await sumRes.json();
+    return ids.map((id) => {
+      const item = sumData?.result?.[id];
+      if (!item || !item.title) return null;
+      return {
+        pmid: String(id),
+        title: item.title.replace(/\.$/, ""),
+        journal: item.fulljournalname || item.source || "PubMed Indexed",
+        year: (item.pubdate || "").slice(0, 4) || "Recent",
+        specialty: specId,
+        modalities: [...state.selectedMods],
+        design: "any",
+        population: "any",
+        reqCaps: [],
+        equator: inferEquator("any", item.title),
+        source: "live",
+        cite: citeFromSummary(item),
+      };
+    }).filter(Boolean);
+  }
+
+  const words = (t) => String(t || "").split(/\s+/).filter(Boolean).length;
+  function isGoodAnchor(p) {
+    if (/case report|protocol|guideline|consensus|review|meta-analysis|letter|erratum|comment|machine learning|deep learning|artificial intelligence|mendelian|genome|genetic|polygenic|metabolomic|proteomic|transcriptom|nomogram|questionnaire|survey|radiomic/i.test(p.title)) return false;
+    if (!fitsSpecialty(p.title)) return false;
+    const parts = parseAnchorTitle(p.title);
+    if (!parts.index || !parts.outcome) return false;
+    if (words(parts.index) > 7 || words(parts.outcome) > 7 || parts.index.length < 3) return false;
+    if (/\b(is|are|was|were|reveals?|identified|using|among|versus|vs)\b/i.test(parts.index)) return false;
+    if (/^(feasibility|diagnostic|prognostic|predictive|predict\w*|multiple|construction|development|validation|maternal|personal|risk|outcomes?|factors?|association|clinical|evaluation|assessment|comparison|novel|new|single|simple|exploring|investigating|evaluating|assessing|determining)\b/i.test(parts.index)) return false;
+    if (/^(the\s+)?(general\s+)?population$/i.test(parts.population)) return false;
+    return true;
+  }
+
+  function proposalFor(paper, varId, subIdx) {
+    const pool = window.TopicCatalog.getVariationPool($("fSpecialty").value, $("fPopulation").value, paper.title);
+    let v = varId;
+    if (!(pool[v] || []).length) v = "diff_pop";
+    const list = pool[v] || [];
+    let sub = list.length ? list[subIdx % list.length] : null;
+    if (v === "diff_pop" && sub && /mortality|death|survival|icu|shock|ventilat/i.test(paper.title)) {
+      const ok = list.filter((x) => !/primary care|outpatient|attending/i.test(x.en));
+      if (ok.length) sub = ok[subIdx % ok.length];
+    }
+    if (v === "serial_time" && list.length) {
+      const acute = /sepsis|septic|icu|intensive|critically|neonat|newborn|acute|emergency|admission|mortality|shock|distress|surgery|postoperative|trauma|febrile/i.test(paper.title);
+      sub = (acute && list.find((x) => /admission|72-hour|day-3/i.test(x.en))) || list[0];
+    }
+    const saved = { sp: state.selectedPaper, sv: state.selectedVars, so: state.selectedSubOpts };
+    state.selectedPaper = paper;
+    state.selectedVars = new Set(sub ? [v] : []);
+    state.selectedSubOpts = sub ? { [v]: sub.id } : {};
+    try {
+      return { paper, varId: v, subId: sub ? sub.id : null, prop: buildProposalData(), feas: evaluateFeasibility() };
+    } finally {
+      state.selectedPaper = saved.sp; state.selectedVars = saved.sv; state.selectedSubOpts = saved.so;
+    }
+  }
+
+  function renderQuickTopics(live) {
+    const ar = isAr();
+    const box = $("quickTopics");
+    const designLabel = (d) => {
+      const o = BILINGUAL_SELECTS.fDesign.find((x) => x.v === d);
+      return o ? (ar ? o.ar : o.en) : d;
+    };
+    const varLabel = (id) => {
+      const v = window.TopicCatalog.VARIATIONS.find((x) => x.id === id);
+      return v ? (ar ? v.ar : v.en) : id;
+    };
+    box.innerHTML = `
+      <div class="qt-head">
+        <h3>${ar ? "5 موضوعات مقترحة لك" : "5 suggested topics for you"}</h3>
+        <p>${live
+          ? (ar ? "كل موضوع مبني على دراسة حقيقية منشورة في PubMed مع تعديل يجعله جديداً. افتح أي موضوع لتعديله ورؤية الـ PICO وخطة الرسالة." : "Each topic builds on a real published PubMed study with a change that makes it new. Open any topic to adjust it and see the PICO and thesis plan.")
+          : (ar ? "تعذر الوصول إلى PubMed الآن، فهذه موضوعات من قوالب إرشادية بدون PMID. أعد المحاولة لاحقاً للحصول على أبحاث حقيقية." : "PubMed could not be reached, so these come from guide templates without a PMID. Try again later for real studies.")}</p>
+      </div>
+      ${quickList.map((t, i) => `
+        <article class="qt-card">
+          <div class="qt-num">${i + 1}</div>
+          <div class="qt-body">
+            <div class="qt-title ltr">${esc(t.prop.title1)}</div>
+            <div class="qt-title-ar" dir="rtl">${esc(t.prop.titleAr)}</div>
+            <div class="qt-meta">
+              <span class="pill-tag">${esc(designLabel(t.prop.design))}</span>
+              <span class="pill-tag">${esc(varLabel(t.varId))}</span>
+              ${t.paper.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${esc(t.paper.pmid)}/" target="_blank" rel="noopener" class="ltr">${ar ? "مبني على" : "Based on"} PMID: ${esc(t.paper.pmid)} ↗</a>` : `<span>${ar ? "قالب إرشادي (بدون PMID)" : "Guide template (no PMID)"}</span>`}
+            </div>
+          </div>
+          <button type="button" class="btn sm" data-open-topic="${i}">${ar ? "افتح الموضوع بالتفصيل" : "Open this topic"}</button>
+        </article>`).join("")}`;
+    box.classList.remove("hidden");
+  }
+
+  async function suggestFiveTopics() {
+    const ar = isAr();
+    const reqId = ++searchReqSeq; // cancel any search still running
+    applyQuickDefaults();
+    const box = $("quickTopics");
+    const btn = $("quickFiveBtn");
+    btn.disabled = true;
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="qt-head"><h3>${ar ? "جاري تجهيز 5 موضوعات من PubMed..." : "Preparing 5 topics from PubMed..."}</h3></div>`;
+    $("pubmed").scrollIntoView({ behavior: "smooth", block: "start" });
+
+    let papers = [];
+    try { papers = await fetchQuickAnchors(); } catch { papers = []; }
+    if (reqId !== searchReqSeq) { btn.disabled = false; return; }
+    const live = papers.length > 0;
+    if (!live) papers = rankOfflineTemplates();
+
+    const picks = [], seen = new Set();
+    const keyOf = (p) => parseAnchorTitle(p.title).index.toLowerCase().split(/\s+/).slice(0, 3).join(" ");
+    for (const p of papers) {
+      if (picks.length >= 5) break;
+      if (!isGoodAnchor(p)) continue;
+      const k = keyOf(p);
+      if (seen.has(k)) continue;
+      seen.add(k); picks.push(p);
+    }
+    if (picks.length < 5) {
+      for (const p of rankOfflineTemplates().filter((x) => x.specialty === $("fSpecialty").value)) { if (picks.length >= 5) break; const k = keyOf(p); if (!seen.has(k)) { seen.add(k); picks.push(p); } }
+    }
+
+    const used = {};
+    quickList = picks.map((p, i) => {
+      const v = QUICK_VARS[i % QUICK_VARS.length];
+      used[v] = (used[v] || 0) + 1;
+      return proposalFor(p, v, v === "serial_time" ? 0 : used[v] - 1);
+    });
+
+    state.papers = [...picks, ...papers.filter((p) => !picks.includes(p))].slice(0, 8);
+    renderPapers();
+    const st = $("searchStatus");
+    st.classList.remove("hidden");
+    st.textContent = live
+      ? (ar ? `✓ تم جلب الدراسات من PubMed وبناء ${quickList.length} موضوعات مقترحة (الفلاتر الأخرى ضُبطت على قيم مناسبة لدرجتك).` : `✓ Loaded studies from PubMed and built ${quickList.length} suggested topics (other filters set to sensible defaults for your degree).`)
+      : (ar ? "تعذر الوصول إلى PubMed — تم عرض قوالب إرشادية بدون PMID." : "PubMed unreachable — showing guide templates without PMID.");
+    renderQuickTopics(live);
+    btn.disabled = false;
+  }
+
+  function openQuickTopic(i) {
+    const t = quickList[i];
+    if (!t) return;
+    state.selectedVars = new Set(t.subId ? [t.varId] : []);
+    if (!state.papers.includes(t.paper)) { state.papers.unshift(t.paper); }
+    selectAnchorPaper(t.paper);
+    if (t.subId) {
+      state.selectedSubOpts[t.varId] = t.subId;
+      renderStudioAndTimeline();
     }
   }
 
@@ -636,7 +849,7 @@
       const sp = splitPopulation(index);
       if (sp.population) { index = sp.head; population = sp.population; }
     }
-    return { index: tidyPhrase(index), outcome: tidyPhrase(outcome), population: tidyPhrase(population) };
+    return { index: tidyPhrase(index).replace(/^(the|a|an)\s+/i, ""), outcome: tidyPhrase(outcome), population: tidyPhrase(population) };
   }
 
   function capFirst(t) {
@@ -1658,6 +1871,12 @@
 
     $("fKeyword").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); searchPublishedStudies(false); }
+    });
+
+    if ($("quickFiveBtn")) $("quickFiveBtn").addEventListener("click", suggestFiveTopics);
+    if ($("quickTopics")) $("quickTopics").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-open-topic]");
+      if (b) openQuickTopic(Number(b.dataset.openTopic));
     });
 
     $("searchBtn").addEventListener("click", () => {

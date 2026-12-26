@@ -154,6 +154,17 @@
               </div>
             </div>
 
+            <div class="quick-box">
+              <p>
+                <span class="ar">تريد الاختصار؟ بعد اختيار التخصص والدرجة يمكنك تخطّي باقي الفلاتر والحصول على 5 موضوعات مقترحة مبنية على أبحاث حقيقية من PubMed.</span>
+                <span class="en">In a hurry? After choosing your specialty and degree, skip the remaining filters and get 5 suggested topics built from real PubMed studies.</span>
+              </p>
+              <button type="button" id="quickFiveBtn" class="btn sm" style="width:100%;">
+                <span class="ar">تخطَّ الفلاتر واقترح 5 موضوعات</span>
+                <span class="en">Skip filters &amp; suggest 5 topics</span>
+              </button>
+            </div>
+
             <div class="field-group">
               <label for="fNovelty"><span class="ar">مستوى الجِدة (Novelty)</span><span class="en">Novelty Level</span></label>
               <select id="fNovelty">
@@ -271,6 +282,7 @@
           </div>
 
           <div id="searchStatus" class="status-bar hidden"></div>
+          <div id="quickTopics" class="quick-topics hidden" aria-live="polite"></div>
           <div id="papersGrid" class="papers-grid"></div>
         </section>
 

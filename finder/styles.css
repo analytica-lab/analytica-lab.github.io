@@ -664,3 +664,21 @@ footer.site-footer a { color: #cfe0f5; }
   .print-banner { display: block !important; border-bottom: 2px solid #0b2f5c; padding-bottom: 10px; margin-bottom: 14px; }
 }
 .print-banner { display: none; }
+
+/* Quick path: skip filters and suggest 5 topics */
+.quick-box { padding: 12px 14px; border-radius: 10px; background: var(--tint); border: 1px dashed var(--accent); }
+.quick-box p { margin: 0 0 10px; font-size: 13px; line-height: 1.7; color: var(--soft); }
+.quick-topics { margin: 16px 0 22px; padding: 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--cardline); border-top: 3px solid var(--accent); }
+.qt-head h3 { margin: 0 0 6px; font-size: 20px; color: var(--navy); }
+.qt-head p { margin: 0 0 12px; color: var(--soft); font-size: 14px; line-height: 1.7; }
+.qt-card { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); }
+.qt-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--navy); color: var(--bg); font-family: var(--mono); font-weight: 600; }
+.qt-title { font-weight: 600; color: var(--ink); line-height: 1.55; text-align: left; }
+.qt-title-ar { margin-top: 6px; color: var(--soft); font-size: 14px; line-height: 1.7; text-align: right; }
+.qt-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 13px; }
+.qt-meta a { color: var(--blue); }
+@media (max-width: 720px) {
+  .qt-card { grid-template-columns: auto 1fr; }
+  .qt-card .btn { grid-column: 1 / -1; width: 100%; }
+}
+.qt-meta .pill-tag { font-family: var(--sans-ar); letter-spacing: 0; text-transform: none; }
