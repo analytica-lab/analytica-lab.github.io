@@ -2,15 +2,23 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Analytica Topic Studio — اختيار وتصميم فكرة رسالة الماجستير والدكتوراه الطبية</title>
   <meta name="description" content="أداة مجانية من Analytica Lab لاختيار موضوع رسالة الماجستير أو الدكتوراه الطبية بناءً على إمكانيات مستشفاك، مع فلاتر جانبية وبحث حي في PubMed، وتوليد Variations مبتكرة، وخريطة زمنية تفاعلية للمنهجية.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="../icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Analytica">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1521" media="(prefers-color-scheme: dark)">
   <script>try{var t=localStorage.getItem('analytica-ui');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-ui',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../mobile.css">
   <script src="catalog.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -479,5 +487,6 @@
   </svg>
 </a>
 
+  <script src="../pwa.js" defer></script>
 </body>
 </html>

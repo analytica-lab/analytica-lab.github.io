@@ -1,0 +1,112 @@
+/*
+ * Analytica: phone layout for the tool pages (Audit, Topic Studio).
+ * Copyright (c) 2026 Analytica Medical Research Consultancy.
+ */
+
+/* Header that slides away while reading and returns on scroll up */
+header.site-header { transition: transform .28s ease; will-change: transform; }
+header.site-header.is-away { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { header.site-header { transition: none; } }
+
+/* Room for the phone notch and gesture bar when opened as an app */
+header.site-header { padding-top: env(safe-area-inset-top, 0px); }
+.fab-wa {
+  bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  inset-inline-end: max(22px, env(safe-area-inset-right, 0px));
+}
+
+@media (max-width: 720px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { overflow-x: hidden; }
+  input, select, textarea { font-size: 16px; } /* stops the phone zooming into a field */
+
+  /* Compact two-row header: brand and buttons, then one scrolling row of links */
+  header.site-header { padding-inline: 16px; }
+  header.site-header .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 10px;
+    min-height: 0;
+    padding-block: 8px 0;
+  }
+  header.site-header .brand { gap: 8px; min-width: 0; }
+  header.site-header .brand svg { width: 32px; height: 32px; flex: none; }
+  header.site-header .brand-name { font-size: 17px; white-space: nowrap; }
+  header.site-header .brand-sub { display: none !important; }
+  header.site-header .controls { gap: 8px; }
+  header.site-header .controls .btn { display: none; }
+  header.site-header .icon-btn,
+  header.site-header .lang-btn { min-height: 40px; min-width: 40px; }
+
+  header.site-header nav.main-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-wrap: nowrap;
+    gap: 20px;
+    margin: 8px -16px 0;
+    padding: 0 16px;
+    border-top: 1px solid var(--rule);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  header.site-header nav.main-nav::-webkit-scrollbar { display: none; }
+  header.site-header nav.main-nav a { flex: none; white-space: nowrap; padding-block: 11px 12px; }
+  header.site-header nav.main-nav a::after { bottom: 0; }
+
+  /* Report tables read as cards: one finding per card, each value under its column name */
+  table.findings-table thead,
+  table.change-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.findings-table, table.findings-table tbody, table.findings-table tr, table.findings-table td,
+  table.change-table, table.change-table tbody, table.change-table tr, table.change-table td { display: block; width: 100%; }
+  table.findings-table tr,
+  table.change-table tr { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  table.findings-table tr:last-child,
+  table.change-table tr:last-child { border-bottom: 0; }
+  table.findings-table td,
+  table.change-table td {
+    display: grid;
+    grid-template-columns: 7.2em minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    border: 0 !important;
+    padding: 4px 14px;
+    text-align: start !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  table.findings-table td::before,
+  table.change-table td::before {
+    content: attr(data-label);
+    font-family: var(--sans-ar, system-ui, sans-serif);
+    direction: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--soft);
+    letter-spacing: 0;
+  }
+  table.findings-table td > *,
+  table.change-table td > * { justify-self: start; }
+  html[dir="rtl"] table.findings-table td.ltr,
+  html[dir="rtl"] table.change-table td.ltr { direction: rtl; unicode-bidi: plaintext; }
+  table.findings-table td[colspan],
+  table.change-table td[colspan] { display: block; }
+  table.findings-table td[colspan]::before,
+  table.change-table td[colspan]::before,
+  table.findings-table td:not([data-label])::before,
+  table.change-table td:not([data-label])::before { content: none; }
+  table.findings-table td:not([data-label]),
+  table.change-table td:not([data-label]) { display: block; }
+  /* Number tables keep their columns and scroll sideways */
+  table.audit-table:not(.findings-table) td.num { direction: ltr; unicode-bidi: isolate; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+
+  /* Score tiles two to a row instead of one per screen */
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 12px 14px; }
+
+  /* Wide drawings stay inside the screen */
+  canvas, svg, img { max-width: 100%; }
+}

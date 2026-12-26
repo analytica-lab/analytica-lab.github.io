@@ -2,10 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Analytica</title>
 <meta name="description" content="Analytica, medical research consultancy: statistical analysis, thesis and publication support by specialist physicians and university faculty.">
 <link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Analytica">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1521" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('analytica-ui');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-ui',t)}catch(e){}</script>
@@ -44,7 +50,10 @@ p{margin:0}
 
 /* header */
 header{position:relative;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
-header{position:sticky;top:0}
+header{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);transition:transform .28s ease}
+header.is-away{transform:translateY(-100%)}
+@media(prefers-reduced-motion:reduce){header{transition:none}}
+@media(max-width:600px){input,select,textarea{font-size:16px}}
 .bar{display:flex;align-items:center;gap:20px;min-height:76px;padding-block:10px}
 .logo{display:block;width:126px;flex:none}
 .logo img{width:100%}.logo .dk{display:none}
@@ -90,6 +99,7 @@ figcaption b{color:var(--navy);font-weight:600}
 .plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,3vw,44px) clamp(20px,3vw,40px)}
 @media(max-width:900px){.plates{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.plates{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.plates{gap:22px}.plate{display:grid;grid-template-columns:116px minmax(0,1fr);gap:2px 14px;align-items:start;margin:0}.plate svg{grid-row:1/span 2}.plate h3{margin-top:0}.plate p{margin-top:0}}
 .plate svg{width:100%;height:auto;display:block;background:var(--tint);border-radius:6px}
 .plate h3{margin-top:16px;font-size:17px}
 .plate p{color:var(--soft);font-size:15px;margin-top:4px}
@@ -1221,5 +1231,6 @@ root.classList.add('js');
 }
 }
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>
