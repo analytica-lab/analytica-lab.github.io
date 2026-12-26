@@ -374,11 +374,22 @@
                 <span class="en">Interactive Study Methodology Map &amp; Gantt Timeline</span>
               </h2>
             </div>
-            <button type="button" id="printBriefBtn" class="btn sm ghost no-print">
-              <span class="ar">طباعة ملخص الفكرة للمشرف (PDF)</span>
-              <span class="en">Print Supervisor Proposal (PDF)</span>
-            </button>
+            <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="printBriefBtn" class="btn sm ghost">
+                <span class="ar">طباعة ملخص الفكرة للمشرف (PDF)</span>
+                <span class="en">Print Supervisor Proposal (PDF)</span>
+              </button>
+              <button type="button" id="exportRisBtn" class="btn sm ghost">
+                <span class="ar">تصدير المراجع لـ Zotero (RIS)</span>
+                <span class="en">Export references to Zotero (RIS)</span>
+              </button>
+              <button type="button" id="shareLinkBtn" class="btn sm ghost">
+                <span class="ar">نسخ رابط الفكرة</span>
+                <span class="en">Copy topic link</span>
+              </button>
+            </div>
           </div>
+          <div id="refExportStatus" class="hidden no-print" style="margin-top:8px;font-size:13.5px;color:var(--soft);"></div>
 
           <div class="chain-wrap">
             <div class="chain-rail" aria-hidden="true"><div id="chainRailFill" class="chain-rail-fill"></div></div>

@@ -1737,7 +1737,11 @@
     return { buffer: out, fileName: kind === "clean" ? "demo_clean_cohort.xlsx" : "demo_audit_challenge.xlsx" };
   }
 
+  // Change this whenever a rule, threshold or wording that affects findings changes.
+  const RULESET_VERSION = "2026.12.1";
+
   global.AnalyticaForensics = {
+    RULESET_VERSION,
     analyzeWorkbookBuffer,
     buildDemoWorkbook,
   };

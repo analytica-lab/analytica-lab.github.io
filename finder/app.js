@@ -275,6 +275,7 @@
                 reqCaps: [],
                 equator: inferEquator($("fDesign").value, item.title),
                 source: "live",
+                cite: citeFromSummary(item),
               };
             }).filter(Boolean);
           }
@@ -437,6 +438,260 @@
     return { score, flags };
   }
 
+  // -------------------------------------------------------------------------
+  // Reference export (RIS, opens in Zotero, EndNote and Mendeley)
+  // -------------------------------------------------------------------------
+  function citeFromSummary(item) {
+    const ids = item.articleids || [];
+    return {
+      authors: (item.authors || []).filter((a) => a.authtype === "Author" || !a.authtype).map((a) => a.name).filter(Boolean),
+      journalAbbr: item.source || "",
+      volume: item.volume || "",
+      issue: item.issue || "",
+      pages: item.pages || "",
+      issn: item.issn || item.essn || "",
+      doi: (ids.find((x) => x.idtype === "doi") || {}).value || "",
+      pubdate: item.pubdate || "",
+    };
+  }
+
+  function risRecord(p, note) {
+    const c = p.cite || {};
+    const out = ["TY  - JOUR", `TI  - ${p.title}`];
+    (c.authors || []).forEach((a) => out.push(`AU  - ${a}`));
+    out.push(`T2  - ${p.journal}`);
+    if (c.journalAbbr) out.push(`J2  - ${c.journalAbbr}`);
+    if (/^\d{4}$/.test(p.year)) out.push(`PY  - ${p.year}`);
+    if (c.pubdate) out.push(`DA  - ${c.pubdate}`);
+    if (c.volume) out.push(`VL  - ${c.volume}`);
+    if (c.issue) out.push(`IS  - ${c.issue}`);
+    if (c.pages) {
+      const [sp, ep] = c.pages.split("-");
+      out.push(`SP  - ${sp}`);
+      if (ep) out.push(`EP  - ${ep}`);
+    }
+    if (c.issn) out.push(`SN  - ${c.issn}`);
+    if (c.doi) out.push(`DO  - ${c.doi}`);
+    out.push(`AN  - ${p.pmid}`, `DB  - PubMed`, `UR  - https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`);
+    if (note) out.push(`N1  - ${note}`);
+    out.push("ER  - ");
+    return out.join("\r\n");
+  }
+
+  function exportRis() {
+    const ar = isAr();
+    const live = state.papers.filter((p) => p.source === "live" && p.pmid);
+    const anchor = state.selectedPaper && state.selectedPaper.pmid ? state.selectedPaper : null;
+    const list = anchor ? [anchor, ...live.filter((p) => p.pmid !== anchor.pmid)] : live;
+    const fb = $("refExportStatus");
+    if (!list.length) {
+      if (fb) { fb.textContent = ar ? "لا توجد مراجع من PubMed لتصديرها. ابحث أولاً." : "No PubMed references to export yet. Search first."; fb.classList.remove("hidden"); }
+      return;
+    }
+    const body = list.map((p, i) => risRecord(p, i === 0 && anchor ? "Anchor study" : "Related study")).join("\r\n\r\n") + "\r\n";
+    const blob = new Blob([body], { type: "application/x-research-info-systems;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Analytica_topic_references_${new Date().toISOString().slice(0, 10)}.ris`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    if (fb) {
+      fb.textContent = ar ? `تم تصدير ${list.length} مرجع (افتح الملف في Zotero أو EndNote).` : `Exported ${list.length} references (open the file in Zotero or EndNote).`;
+      fb.classList.remove("hidden");
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Share link: the topic's settings live in the address after "#"
+  // -------------------------------------------------------------------------
+  const SHARE_SELECTS = { sp: "fSpecialty", dg: "fDegree", du: "fDuration", nv: "fNovelty", po: "fPopulation", de: "fDesign", bu: "fBudget", un: "fUniversity", dp: "fDepartment" };
+
+  function buildShareUrl() {
+    const q = new URLSearchParams();
+    Object.entries(SHARE_SELECTS).forEach(([k, id]) => { if ($(id) && $(id).value) q.set(k, $(id).value); });
+    if ($("fKeyword").value.trim()) q.set("kw", $("fKeyword").value.trim());
+    q.set("ca", [...state.selectedCaps].join(","));
+    q.set("mo", [...state.selectedMods].join(","));
+    q.set("va", [...state.selectedVars].join(","));
+    const subs = Object.entries(state.selectedSubOpts).map(([k, v]) => `${k}:${v}`).join(",");
+    if (subs) q.set("so", subs);
+    const cv = $("customVarInput").value.trim();
+    if (cv) q.set("cv", cv);
+    if (state.selectedPaper && state.selectedPaper.pmid) q.set("pmid", state.selectedPaper.pmid);
+    q.set("v", "1");
+    return `${location.origin}${location.pathname}#${q.toString()}`;
+  }
+
+  async function copyShareLink() {
+    const ar = isAr();
+    const url = buildShareUrl();
+    history.replaceState(null, "", url);
+    const fb = $("refExportStatus");
+    try {
+      await navigator.clipboard.writeText(url);
+      if (fb) fb.textContent = ar ? "تم نسخ رابط الفكرة. من يفتحه يرى الموضوع والاختيارات نفسها." : "Topic link copied. Anyone who opens it sees the same topic and choices.";
+    } catch {
+      if (fb) fb.textContent = url;
+    }
+    if (fb) fb.classList.remove("hidden");
+  }
+
+  function readShareHash() {
+    if (!location.hash || location.hash.length < 4) return null;
+    const q = new URLSearchParams(location.hash.slice(1));
+    return q.get("v") === "1" ? q : null;
+  }
+
+  async function restoreFromShare(q) {
+    Object.entries(SHARE_SELECTS).forEach(([k, id]) => {
+      const el = $(id);
+      const v = q.get(k);
+      if (el && v && [...el.options].some((o) => o.value === v)) el.value = v;
+    });
+    if (q.get("kw")) $("fKeyword").value = q.get("kw");
+    const ids = (key, list) => (q.get(key) || "").split(",").filter((x) => list.some((o) => o.id === x));
+    if (q.has("ca")) state.selectedCaps = new Set(ids("ca", window.TopicCatalog.CAPABILITIES));
+    if (q.has("mo")) state.selectedMods = new Set(ids("mo", window.TopicCatalog.MODALITIES));
+    if (q.has("va")) state.selectedVars = new Set(ids("va", window.TopicCatalog.VARIATIONS));
+    const subs = {};
+    (q.get("so") || "").split(",").forEach((pair) => {
+      const [k, v] = pair.split(":");
+      if (k && v) subs[k] = v;
+    });
+    if (q.get("cv")) $("customVarInput").value = q.get("cv");
+    renderSelectors();
+
+    const pmid = (q.get("pmid") || "").replace(/\D/g, "");
+    if (!pmid) { searchPublishedStudies(false); return; }
+    await searchPublishedStudies(false);
+    let paper = state.papers.find((p) => p.pmid === pmid);
+    if (!paper) {
+      try {
+        const r = await pubmedFetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${pmid}`);
+        const item = r.ok ? (await r.json())?.result?.[pmid] : null;
+        if (item && item.title) {
+          paper = {
+            pmid, title: item.title.replace(/\.$/, ""), journal: item.fulljournalname || item.source || "PubMed Indexed",
+            year: (item.pubdate || "").slice(0, 4) || "Recent", specialty: $("fSpecialty").value, modalities: [...state.selectedMods],
+            design: $("fDesign").value, population: $("fPopulation").value, reqCaps: [],
+            equator: inferEquator($("fDesign").value, item.title), source: "live", cite: citeFromSummary(item),
+          };
+          state.papers = [paper, ...state.papers.filter((p) => p.pmid !== pmid)];
+        }
+      } catch { /* offline */ }
+    }
+    if (!paper) return;
+    selectAnchorPaper(paper);
+    state.selectedSubOpts = subs;
+    renderStudioAndTimeline();
+  }
+
+  // -------------------------------------------------------------------------
+  // Title builder: split the anchor title into index / outcome / population,
+  // then write one correctly structured title per study design.
+  // -------------------------------------------------------------------------
+  const POP_HEAD = /\b(patients|children|neonates|newborns|infants|adults|women|men|subjects|individuals|participants|cases|survivors|pregnancies|pregnant|population|cohort|recipients|smokers|athletes|students|residents|elderly|preterm)\b/i;
+
+  function tidyPhrase(t) {
+    return String(t || "").replace(/\s+/g, " ").replace(/^[\s,;:.\-–—]+|[\s,;:.\-–—]+$/g, "").trim();
+  }
+
+  function splitPopulation(text) {
+    const re = /\s(?:in|among)\s+/gi;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const tail = text.slice(m.index + m[0].length);
+      if (POP_HEAD.test(tail.split(/\s+/).slice(0, 7).join(" "))) {
+        return { head: tidyPhrase(text.slice(0, m.index)), population: tidyPhrase(tail) };
+      }
+    }
+    return { head: tidyPhrase(text), population: "" };
+  }
+
+  function parseAnchorTitle(rawTitle) {
+    let t = tidyPhrase(String(rawTitle || "").replace(/\[|\]/g, ""));
+    t = t.split(/:\s/)[0];
+    t = t.replace(/\s*[-–—,]\s*(a|an)\s+[^,]*?(study|trial|analysis|review)$/i, "").replace(/\.$/, "");
+    const lead = t.match(/^(?:the\s+)?(diagnostic\s+accuracy|prognostic\s+value|predictive\s+value|diagnostic\s+value|clinical\s+utility|role|value|utility|usefulness|significance|impact|effects?|efficacy|safety|accuracy|performance)\s+of\s+/i);
+    if (lead) t = t.slice(lead[0].length);
+    const isEffect = lead && /impact|effect|efficacy|safety/i.test(lead[1]);
+    let index = t, rest = "";
+    if (isEffect) {
+      const em = t.match(/^(.*?)\s+(?:on|in\s+(?:reducing|preventing|improving|treating))\s+(.*)$/i);
+      if (em) { index = em[1]; rest = em[2]; }
+    } else {
+      const verbRe = /\s+(?:as\s+(?:a|an)\s+(?:novel\s+|early\s+|independent\s+|simple\s+|potential\s+)?(?:predictor|marker|biomarker|indicator|tool|determinant)s?\s+(?:of|for)|as\s+(?:novel\s+|early\s+|independent\s+|potential\s+)?(?:predictors|markers|biomarkers|indicators)\s+(?:of|for)|predicts?|predicting|for\s+(?:the\s+)?(?:early\s+)?(?:prediction|diagnosis|detection|assessment|evaluation)\s+of|for\s+predicting|for\s+diagnosing|in\s+predicting|in\s+the\s+(?:early\s+)?(?:prediction|diagnosis|detection)\s+of|and\s+(?:its\s+)?(?:association|correlation|relationship)\s+with|(?:is|are)\s+associated\s+with|associated\s+with|correlates?\s+with|to\s+predict|for)\s+/i;
+      const vm = t.match(verbRe);
+      if (vm && vm.index > 3) { index = t.slice(0, vm.index); rest = t.slice(vm.index + vm[0].length); }
+    }
+    let population = "", outcome = "";
+    if (rest) {
+      const sp = splitPopulation(rest);
+      outcome = sp.head; population = sp.population;
+    } else {
+      const sp = splitPopulation(index);
+      index = sp.head; population = sp.population;
+    }
+    if (!population) {
+      const sp = splitPopulation(index);
+      if (sp.population) { index = sp.head; population = sp.population; }
+    }
+    return { index: tidyPhrase(index), outcome: tidyPhrase(outcome), population: tidyPhrase(population) };
+  }
+
+  function capFirst(t) {
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }
+
+  function outcomeNoun(text) {
+    return tidyPhrase(String(text || "").replace(/^for\s+/i, "").replace(/^(predicting|monitoring|assessing|diagnosing|detecting|evaluating)\s+/i, ""));
+  }
+
+  function composeTitles({ design, parts, popSub, compSub, outSub, serSub, combSub, customVar, spec, popLabel }) {
+    const I = capFirst(parts.index) || "The Selected Index Test";
+    const asPred = / and |, /i.test(I) ? "as Predictors of" : "as a Predictor of";
+    const serial = serSub ? ` (${tidyPhrase(serSub.en.replace(/^(using|measured|across)\s+/i, ""))})` : "";
+    const combined = combSub ? ` ${tidyPhrase(combSub.en).replace(/^Combined with/i, "Combined with")}` : "";
+    const indexPhrase = `${I}${serial}${combined}`;
+    const O = outSub ? outcomeNoun(outSub.en) : outcomeNoun(parts.outcome);
+    const P = popSub ? tidyPhrase(popSub.en.replace(/^in\s+/i, "")) : (parts.population || (spec ? `${spec.en} Patients` : "Patients"));
+    const C = compSub ? tidyPhrase(compSub.en.replace(/^Compared with\s+/i, "")) : "";
+    const extra = customVar ? ` (${customVar})` : "";
+
+    const byDesign = {
+      diagnostic: `${/mortality|survival|death|prognos|recurrence|readmission|length of stay|complication|failure/i.test(O) ? "Prognostic" : "Diagnostic"} Accuracy of ${indexPhrase}${C ? ` Compared with ${C}` : ""}${O ? ` for ${O}` : ""} in ${P}${extra}: A Prospective Study`,
+      prospective_cohort: `${indexPhrase} ${asPred} ${O || "Clinical Outcome"} in ${P}${C ? `, Compared with ${C}` : ""}${extra}: A Prospective Cohort Study`,
+      retrospective_cohort: `${indexPhrase} ${asPred} ${O || "Clinical Outcome"} in ${P}${C ? `, Compared with ${C}` : ""}${extra}: A Retrospective Cohort Study`,
+      rct: `${indexPhrase} versus ${C || "Standard Care"}${O ? ` for ${O}` : ""} in ${P}${extra}: A Randomized Controlled Trial`,
+      case_control: `${indexPhrase} in ${P}${O ? ` and Its Association with ${O}` : ""}${extra}: A Case-Control Study`,
+      cross_sectional: `${indexPhrase} and Its Association with ${O || "Disease Severity"} in ${P}${extra}: A Cross-Sectional Study`,
+      sys_review: `${indexPhrase}${O ? ` for ${O}` : ""} in ${P}${extra}: A Systematic Review and Meta-Analysis`,
+    };
+    const title1 = (byDesign[design] || byDesign.cross_sectional).replace(/\s+/g, " ");
+    const title2 = `Role of ${indexPhrase} in ${O ? `Predicting ${O}` : "Clinical Assessment"} among ${P}${C ? ` Compared with ${C}` : ""}: An Egyptian University Hospital Experience`.replace(/\s+/g, " ");
+
+    const designAr = {
+      diagnostic: "دراسة دقة تشخيصية مستقبلية",
+      prospective_cohort: "دراسة أترابية مستقبلية",
+      retrospective_cohort: "دراسة أترابية استرجاعية",
+      rct: "تجربة سريرية عشوائية منضبطة",
+      case_control: "دراسة حالات وشواهد",
+      cross_sectional: "دراسة مقطعية تحليلية",
+      sys_review: "مراجعة منهجية وتحليل تلوي",
+    }[design] || "دراسة تحليلية";
+    const isPrognostic = /mortality|survival|death|prognos|recurrence|readmission|length of stay|complication|failure/i.test(O);
+    const designArFinal = design === "diagnostic" && isPrognostic ? "دراسة دقة تنبؤية مستقبلية" : designAr;
+    const outAr = outSub
+      ? outSub.ar.replace(/^لل/, "في ال").replace(/^ل(?!ل)/, "في ")
+      : (O ? `في التنبؤ بـ ${O}` : "في التقييم الإكلينيكي");
+    const popAr = popSub ? popSub.ar : (parts.population ? `لدى ${parts.population}` : (popLabel ? `لدى ${popLabel}` : "لدى المرضى"));
+    const compAr = compSub ? ` ${compSub.ar}` : "";
+    const serAr = serSub ? ` ${serSub.ar}` : "";
+    const combAr = combSub ? ` ${combSub.ar}` : "";
+    const titleAr = `دور ${I}${serAr}${combAr} ${outAr} ${popAr}${compAr}${customVar ? ` (${customVar})` : ""}: ${designArFinal}`.replace(/\s+/g, " ");
+    return { title1, title2, titleAr };
+  }
+
   function buildProposalData() {
     const ar = isAr();
     const p = state.selectedPaper;
@@ -457,42 +712,23 @@
     if (forced && $("fDesign").value === "any") design = forced.sub.forceDesign;
     else if (needsLongitudinal && design === "cross_sectional") design = "prospective_cohort";
 
-    // Clean core stem: strip trailing ": a ... study" from anchor paper title
-    const baseCore = p.title.split(":")[0].replace(/\s*[-–]\s*a\s+.*study$/i, "").trim();
-    const designTitleMap = {
-      cross_sectional: "A Cross-Sectional Analytical Study",
-      case_control: "A Case-Control Study",
-      diagnostic: "A Prospective Diagnostic Accuracy Study",
-      prospective_cohort: "A Prospective Cohort Study",
-      retrospective_cohort: "A Retrospective Cohort Study",
-      rct: "A Randomized Controlled Clinical Trial",
-      sys_review: "A Systematic Review and Meta-Analysis",
-    };
-    const dTitle = designTitleMap[design] || "A Clinical Analytical Study";
-
-    // Prevent redundant "in ... in ..." when anchor title already specifies a population
-    const modEnParts = chosenSubs
-      .filter((x) => x.varDef.id !== "design_up")
-      .slice(0, 2)
-      .map((x) => x.sub.en);
-    const modArParts = chosenSubs.slice(0, 2).map((x) => x.sub.ar);
-
-    const title1 = `${baseCore}${modEnParts.length ? " — " + modEnParts.join(" ") : ""}${customVar ? ` (${customVar})` : ""}: ${dTitle}`.replace(/\s+/g, " ");
-    const shortTopic = baseCore.length > 72 ? baseCore.slice(0, 72).replace(/\s+\S*$/, "") : baseCore;
-    const title2 = `Clinical Utility and Accuracy of ${shortTopic}${modEnParts[0] ? " " + modEnParts[0] : ""} at a Tertiary University Center`;
-    const titleAr = `تقييم القيمة التشخيصية والتنبؤية لدراسة (${shortTopic}) ${modArParts.join(" — ")}${customVar ? ` (${customVar})` : ""}`;
-
     const popSub = chosenSubs.find((x) => x.varDef.id === "diff_pop")?.sub;
     const compSub = chosenSubs.find((x) => x.varDef.id === "diff_comp")?.sub;
     const outSub = chosenSubs.find((x) => x.varDef.id === "diff_outcome")?.sub;
     const serSub = chosenSubs.find((x) => x.varDef.id === "serial_time")?.sub;
     const combSub = chosenSubs.find((x) => x.varDef.id === "combined")?.sub;
 
+    const parts = parseAnchorTitle(p.title);
+    const titles = composeTitles({ design, parts, popSub, compSub, outSub, serSub, combSub, customVar, spec, popLabel });
+    const title1 = titles.title1;
+    const title2 = titles.title2;
+    const titleAr = titles.titleAr;
+
     const pico = {
-      P: popSub ? popSub.en.replace(/^in\s+/i, "") : (p.defaultPico?.p || `${spec ? spec.en : "Clinical"} cohort (${popLabel})`),
-      I: `${p.defaultPico?.i || "Index marker / ultrasound / clinical score from anchor study"}${serSub ? ` (${serSub.en})` : ""}${combSub ? ` + ${combSub.en}` : ""}`,
+      P: popSub ? popSub.en.replace(/^in\s+/i, "") : (p.defaultPico?.p || parts.population || `${spec ? spec.en : "Clinical"} cohort (${popLabel})`),
+      I: `${p.defaultPico?.i || parts.index || "Index marker / ultrasound / clinical score from anchor study"}${serSub ? ` (${serSub.en})` : ""}${combSub ? ` + ${combSub.en}` : ""}`,
       C: compSub ? compSub.en.replace(/^Compared with\s+/i, "") : (p.defaultPico?.c || "Standard clinical care / reference diagnostic criteria"),
-      O: outSub ? outSub.en.replace(/^for\s+/i, "") : (p.defaultPico?.o || "Primary diagnostic accuracy (AUC, sensitivity, specificity) or clinical endpoint"),
+      O: outSub ? outSub.en.replace(/^for\s+/i, "") : (p.defaultPico?.o || parts.outcome || "Primary diagnostic accuracy (AUC, sensitivity, specificity) or clinical endpoint"),
       T: `${dur} months recruitment & follow-up (${$("fDegree").value.toUpperCase()})`,
     };
 
@@ -1324,8 +1560,12 @@
     initHeroDotAnimation();
 
     // Automatically fetch real verified live PubMed studies AND department supervisors on initial load!
-    searchPublishedStudies(false);
+    const shared = readShareHash();
+    if (shared) restoreFromShare(shared);
+    else searchPublishedStudies(false);
     loadDepartmentSupervisors();
+    if ($("exportRisBtn")) $("exportRisBtn").addEventListener("click", exportRis);
+    if ($("shareLinkBtn")) $("shareLinkBtn").addEventListener("click", copyShareLink);
 
     if ($("sidebarToggleBtn") && $("workspaceLayout")) {
       $("sidebarToggleBtn").addEventListener("click", () => {

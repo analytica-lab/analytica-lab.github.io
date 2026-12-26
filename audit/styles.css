@@ -769,6 +769,36 @@ footer.site-footer a { color: #cfe0f5; }
 }
 
 /* Print / Save PDF Styling */
+/* No-upload proof and report fingerprint */
+.proof-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.proof-box .proof-title { font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+.proof-box ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.proof-box strong { color: var(--navy); }
+.proof-box .ok { color: #1f8a5b; }
+.cert-box {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.cert-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.cert-k { color: var(--soft); min-width: 170px; }
+.cert-row code { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--navy); word-break: break-all; }
+.cert-note { margin: 6px 0 0; color: var(--soft); font-size: 12.5px; }
+.print-only { display: none; }
+.change-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12.5px; }
+.change-table th, .change-table td { border-bottom: 1px solid var(--rule); padding: 4px 6px; text-align: start; }
+
 @media print {
   header.site-header,
   #upload,
@@ -783,4 +813,7 @@ footer.site-footer a { color: #cfe0f5; }
     border-color: #ccc !important;
   }
   footer.site-footer { background: #fff !important; color: #444 !important; border-top: 1px solid #ccc !important; }
+  .print-only { display: block !important; }
+  .cert-box { border-color: #999 !important; break-inside: avoid; }
+  .cert-row code { color: #111 !important; }
 }

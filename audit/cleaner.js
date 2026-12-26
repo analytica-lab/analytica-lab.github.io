@@ -12,12 +12,61 @@
   const PHI_COL_RE = /(^|_)(patient_?)?name($|_)|full_?name|national_?id|\bssn\b|phone|mobile|tel($|_)|email|address|\bdob\b|birth_?date|^\s*(ال)?اسم(\s*(المريض|المريضة|بالكامل|الرباعي|الثلاثي|الكامل))?\s*$|اسم[\s_]*(ال)?مريض|(ال)?رقم[\s_]*(ال)?قومي|بطاقة|(ال)?هوية|تليفون|تلفون|هاتف|موبايل|محمول|جوال|واتس|^\s*(ال)?عنوان|محل[\s_]*(ال)?إقامة|السكن|تاريخ[\s_]*(ال)?ميلاد|^\s*(ال)?ميلاد|(ال)?بريد|[اإ]يميل/i;
   const ZERO_IMPOSSIBLE_RE = /^(age|sbp|dbp|systolic|diastolic|weight|wt|height|ht|bmi|hb|hgb|hemoglobin|hct|ph|fbg|fbs|glucose|hba1c)($|_)/i;
 
+  // Common Arabic medical headers -> standard short variable names
+  const AR_TERMS = [
+    [/^(ال)?(رقم|كود)\s*(ال)?(مريض|حالة|ملف)|^(ال)?مسلسل$|^م$|^(ال)?كود$|^(ال)?رقم$/, "id"],
+    [/^(ال)?عمر|^(ال)?سن($|\s)/, "age"],
+    [/^(ال)?(نوع|جنس)/, "sex"],
+    [/^(ال)?وزن/, "weight"],
+    [/^(ال)?طول/, "height"],
+    [/مؤشر\s*كتلة|كتلة\s*(ال)?جسم/, "bmi"],
+    [/(ال)?ضغط\s*(ال)?انقباضي/, "sbp"],
+    [/(ال)?ضغط\s*(ال)?انبساطي/, "dbp"],
+    [/^(ال)?ضغط/, "bp"],
+    [/(ال)?نبض|ضربات\s*(ال)?قلب/, "heart_rate"],
+    [/(ال)?حرارة/, "temperature"],
+    [/(ال)?هيموجلوبين|^(ال)?هيموغلوبين/, "hb"],
+    [/(ال)?سكر\s*(ال)?صائم/, "fbg"],
+    [/(ال)?سكر\s*(ال)?تراكمي/, "hba1c"],
+    [/^(ال)?سكر/, "glucose"],
+    [/(ال)?كرياتينين/, "creatinine"],
+    [/(ال)?صفائح/, "platelets"],
+    [/(ال)?تشخيص/, "diagnosis"],
+    [/(ال)?مجموعة|(ال)?مجموعه|(ال)?ذراع/, "group"],
+    [/(ال)?محافظة|(ال)?مدينة|(ال)?منطقة/, "region"],
+    [/(ال)?(حالة|حاله)\s*(ال)?اجتماعية/, "marital_status"],
+    [/(ال)?تعليم|(ال)?مؤهل/, "education"],
+    [/(ال)?(وظيفة|مهنة|عمل)$/, "occupation"],
+    [/(ال)?تدخين|مدخن/, "smoking"],
+    [/(ال)?نتيجة|(ال)?مآل/, "outcome"],
+    [/(ال)?وفاة/, "death"],
+    [/مدة\s*(ال)?(إقامة|اقامة|حجز)/, "length_of_stay"],
+    [/^(ال)?تاريخ/, "date"],
+  ];
+  const AR_LATIN = {
+    "ا": "a", "أ": "a", "إ": "e", "آ": "a", "ء": "", "ؤ": "o", "ئ": "e", "ب": "b", "ت": "t", "ث": "th", "ج": "g", "ح": "h", "خ": "kh",
+    "د": "d", "ذ": "z", "ر": "r", "ز": "z", "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh",
+    "ف": "f", "ق": "k", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "ة": "a", "و": "w", "ي": "y", "ى": "a",
+    "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+  };
+
+  function latinFromArabic(raw) {
+    const txt = String(raw || "").replace(/[\u064B-\u0652\u0640]/g, "");
+    const term = AR_TERMS.find(([re]) => re.test(txt.trim()));
+    if (term) {
+      const extra = txt.replace(/[^A-Za-z0-9\s_]/g, " ").trim();
+      return extra ? `${term[1]}_${extra}` : term[1];
+    }
+    return txt.split("").map((ch) => (ch in AR_LATIN ? AR_LATIN[ch] : ch)).join("");
+  }
+
   function sanitizeVarName(raw, target, used) {
     let s = String(raw || "var").trim();
+    if (/[\u0600-\u06FF]/.test(s) && target !== "jasp" && target !== "excel") s = latinFromArabic(s);
     if (target === "spss" || target === "stata") {
       s = s.replace(/[^A-Za-z0-9_]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
       if (!s || !/^[A-Za-z]/.test(s)) s = "V_" + s;
-      s = s.slice(0, target === "stata" ? 32 : 64);
+      s = s.slice(0, target === "stata" ? 32 : 64).replace(/_$/, "");
     } else if (target === "r") {
       s = s.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
       if (!s || !/^[a-z]/.test(s)) s = "v_" + s;
@@ -41,8 +90,17 @@
 
     const log = [];
     const origHeaders = aoa[0].map((h, i) => String(h ?? `Col_${i + 1}`).replace(/[\u00A0\u200B\uFEFF]/g, "").trim());
-    let rows = aoa.slice(1).filter((r) => r.some((v) => v !== null && String(v).trim() !== ""));
+    // Keep each row's Excel row number so every change can be traced back to the raw file
+    const rowPairs = aoa.slice(1).map((r, i) => ({ r, n: i + 2 })).filter((x) => x.r.some((v) => v !== null && String(v).trim() !== ""));
+    let rows = rowPairs.map((x) => x.r);
+    let rowNums = rowPairs.map((x) => x.n);
     let headers = [...origHeaders];
+    const changes = []; // { row, column, before, after, rule }
+    const MAX_CHANGES = 50000;
+    const showVal = (v) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v));
+    const addChange = (row, column, before, after, rule) => {
+      if (changes.length < MAX_CHANGES) changes.push({ row, column, before: showVal(before), after: showVal(after), rule });
+    };
     const origRowCount = rows.length;
 
     // 1. Remove script-export Unnamed: 0 index column
@@ -61,7 +119,9 @@
       while (rows.length > 0) {
         const first = String(rows[rows.length - 1][0] ?? "").trim().toLowerCase();
         if (["total", "sum", "mean", "average", "sd", "median", "summary"].includes(first)) {
-          rows.pop();
+          const gone = rows.pop();
+          const gn = rowNums.pop();
+          addChange(gn, "(whole row)", gone.map(showVal).filter(Boolean).join(" | ").slice(0, 200), "", "Summary row removed");
           removed++;
         } else break;
       }
@@ -80,6 +140,7 @@
         headers = keepIdx.map((i) => headers[i]);
         rows = rows.map((r) => keepIdx.map((i) => r[i]));
         log.push(`PHI De-identification: dropped ${droppedPhi.length} direct-identifier column(s): ${droppedPhi.join(", ")}.`);
+        droppedPhi.forEach((h) => addChange("(all rows)", h, "(identifier column)", "", "Identifier column removed"));
       }
     }
 
@@ -87,56 +148,70 @@
     let trimCount = 0, unicodeCount = 0, commaCount = 0, lodCount = 0, zeroToNaCount = 0, dateCount = 0;
     const lodMode = opts.lodMode || "keep"; // "keep" | "lod_sqrt2" | "lod_half" | "na"
 
-    rows = rows.map((r) =>
+    const cleanCell = (v, h) => {
+      if (v === null || v === undefined) return [null, ""];
+
+      if (v instanceof Date && !Number.isNaN(v.getTime())) {
+        if (opts.isoDates) {
+          dateCount++;
+          return [v.toISOString().slice(0, 10), "Date to ISO-8601"];
+        }
+        return [v, ""];
+      }
+
+      const rules = [];
+      if (typeof v === "string") {
+        const orig = v;
+        if (/[\u00A0\u200B\uFEFF]/.test(v)) {
+          v = v.replace(/[\u00A0\u200B\uFEFF]/g, " ");
+          unicodeCount++;
+          rules.push("Invisible characters removed");
+        }
+        if (opts.trimSpaces) {
+          const t = v.replace(/\s+/g, " ").trim();
+          if (t !== v || (v !== orig && t !== orig)) { trimCount++; rules.push("Extra spaces trimmed"); }
+          v = t;
+        }
+        if (v === "" || /^(n\/?a|na|null|nil|none|missing|-|--|\.+)$/i.test(v)) return [null, [...rules, "Missing-value text set to blank"].join("; ")];
+
+        // European decimal comma (e.g. "12,5" -> 12.5)
+        if (opts.fixDecimalComma && /^-?\d+,\d+$/.test(v)) {
+          commaCount++;
+          return [Number(v.replace(",", ".")), [...rules, "Decimal comma to dot"].join("; ")];
+        }
+
+        // LOD/LOQ censored strings (<0.01, >500)
+        const lodMatch = v.match(/^([<>≤≥])\s*(\d+(?:\.\d+)?)$/);
+        if (lodMatch && lodMode !== "keep") {
+          const sym = lodMatch[1], num = Number(lodMatch[2]);
+          lodCount++;
+          const rule = [...rules, `Censored lab value (${lodMode})`].join("; ");
+          if (lodMode === "na") return [null, rule];
+          if (sym === "<" || sym === "≤") {
+            return [Number((lodMode === "lod_sqrt2" ? num / Math.SQRT2 : num / 2).toFixed(4)), rule];
+          }
+          return [num, rule];
+        }
+
+        // Numbers typed as text ("13.1") become real numbers; the value itself does not change
+        if (/^-?\d+(\.\d+)?$/.test(v)) v = Number(v);
+      }
+
+      // Impossible zeros -> missing
+      if (opts.zeroToMissing && typeof v === "number" && v === 0 && (ZERO_IMPOSSIBLE_RE.test(h) || ZERO_IMPOSSIBLE_RE.test(latinFromArabic(h)))) {
+        zeroToNaCount++;
+        return [null, "Impossible zero set to missing"];
+      }
+      return [v, rules.join("; ")];
+    };
+
+    rows = rows.map((r, ri) =>
       headers.map((h, c) => {
-        let v = r[c];
-        if (v === null || v === undefined) return null;
-
-        if (v instanceof Date && !Number.isNaN(v.getTime())) {
-          if (opts.isoDates) {
-            dateCount++;
-            return v.toISOString().slice(0, 10);
-          }
-          return v;
-        }
-
-        if (typeof v === "string") {
-          const orig = v;
-          if (/[\u00A0\u200B\uFEFF]/.test(v)) {
-            v = v.replace(/[\u00A0\u200B\uFEFF]/g, " ");
-            unicodeCount++;
-          }
-          if (opts.trimSpaces) {
-            v = v.replace(/\s+/g, " ").trim();
-            if (v !== orig) trimCount++;
-          }
-          if (v === "" || /^(n\/?a|na|null|nil|none|missing|-|--|\.+)$/i.test(v)) return null;
-
-          // European decimal comma (e.g. "12,5" -> 12.5)
-          if (opts.fixDecimalComma && /^-?\d+,\d+$/.test(v)) {
-            commaCount++;
-            return Number(v.replace(",", "."));
-          }
-
-          // LOD/LOQ censored strings (<0.01, >500)
-          const lodMatch = v.match(/^([<>≤≥])\s*(\d+(?:\.\d+)?)$/);
-          if (lodMatch && lodMode !== "keep") {
-            const sym = lodMatch[1], num = Number(lodMatch[2]);
-            lodCount++;
-            if (lodMode === "na") return null;
-            if (sym === "<" || sym === "≤") {
-              return Number((lodMode === "lod_sqrt2" ? num / Math.SQRT2 : num / 2).toFixed(4));
-            }
-            return num;
-          }
-        }
-
-        // Impossible zeros -> missing
-        if (opts.zeroToMissing && typeof v === "number" && v === 0 && ZERO_IMPOSSIBLE_RE.test(h)) {
-          zeroToNaCount++;
-          return null;
-        }
-        return v;
+        const before = r[c];
+        const [after, rule] = cleanCell(before, h);
+        if (rule && showVal(before) !== showVal(after)) addChange(rowNums[ri], h, before, after, rule);
+        else if (rule && before instanceof Date) addChange(rowNums[ri], h, before, after, rule);
+        return after;
       })
     );
 
@@ -168,8 +243,12 @@
               const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
               canon.set(k, best);
             });
-            rows.forEach((r) => {
-              if (typeof r[c] === "string") r[c] = canon.get(r[c].toLowerCase()) || r[c];
+            rows.forEach((r, ri) => {
+              if (typeof r[c] === "string") {
+                const nv = canon.get(r[c].toLowerCase()) || r[c];
+                if (nv !== r[c]) addChange(rowNums[ri], h, r[c], nv, "Category spelling unified");
+                r[c] = nv;
+              }
             });
             catStdCols.push(`${h} (${uniqRaw.size} → ${lowerMap.size} levels)`);
           }
@@ -181,21 +260,25 @@
     // 6. Remove Exact Duplicate Rows
     let dupRemoved = 0;
     if (opts.removeDuplicates) {
-      const seen = new Set();
+      const seen = new Map();
       const deduped = [];
-      for (const r of rows) {
+      const dedupedNums = [];
+      rows.forEach((r, ri) => {
         const key = r.map((v) => (v === null ? "" : String(v))).join("\u001F");
-        if (seen.has(key)) dupRemoved++;
-        else { seen.add(key); deduped.push(r); }
-      }
+        if (seen.has(key)) {
+          dupRemoved++;
+          addChange(rowNums[ri], "(whole row)", `Same as Excel row ${seen.get(key)}`, "", "Duplicate row removed");
+        } else { seen.set(key, rowNums[ri]); deduped.push(r); dedupedNums.push(rowNums[ri]); }
+      });
       rows = deduped;
+      rowNums = dedupedNums;
       if (dupRemoved) log.push(`Removed ${dupRemoved} exact duplicate row(s).`);
     }
 
     // 7. Recompute verified BMI column if Weight & Height exist
     if (opts.recomputeBmi) {
-      const wIdx = headers.findIndex((h) => /^(weight|wt|body_?weight)($|_)/i.test(h));
-      const hIdx = headers.findIndex((h) => /^(height|ht|body_?height)($|_)/i.test(h));
+      const wIdx = headers.findIndex((h) => /^(weight|wt|body_?weight)($|_)/i.test(h) || /^weight($|_)/.test(latinFromArabic(h)));
+      const hIdx = headers.findIndex((h) => /^(height|ht|body_?height)($|_)/i.test(h) || /^height($|_)/.test(latinFromArabic(h)));
       if (wIdx >= 0 && hIdx >= 0) {
         const hVals = rows.map((r) => r[hIdx]).filter((v) => typeof v === "number" && v > 0);
         const inCm = hVals.length ? hVals.reduce((a, b) => a + b, 0) / hVals.length > 3 : true;
@@ -232,7 +315,7 @@
       const numCnt = nonNull.filter((v) => typeof v === "number").length;
       const strVals = nonNull.filter((v) => typeof v === "string");
       const isoCnt = strVals.filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s)).length;
-      const isId = /(^id$|_id$|^patient|^subj|^case_?no)/i.test(cn);
+      const isId = /(^id$|_id$|^patient|^subj|^case_?no)/i.test(cn) || /^(ال)?(رقم|كود)\s*(ال)?(مريض|حالة|ملف)|^(ال)?مسلسل$/.test(headers[c] || "");
 
       if (isId) {
         colTypes.push("id");
@@ -281,6 +364,8 @@
       valueLabels,
       rows: exportRows,
       log,
+      changes,
+      changesTruncated: changes.length >= MAX_CHANGES,
       stats: { droppedPhi: droppedPhi.length, dupRemoved, trimCount, unicodeCount, commaCount, lodCount, zeroToNaCount },
     };
   }
@@ -305,6 +390,8 @@
       `* Generated: ${new Date().toISOString().slice(0, 19).replace("T", " ")}`,
       `* ========================================================================== .`,
       ``,
+      `* Arabic labels need Unicode mode: Edit > Options > Language > Unicode, or the line below.`,
+      `SET UNICODE=ON.`,
       `PRESERVE.`,
       `SET DECIMAL DOT.`,
       ``,
@@ -320,7 +407,7 @@
     ];
     cleaned.headers.forEach((cn, idx) => {
       const t = cleaned.colTypes[idx];
-      const fmt = t === "numeric" ? "F8.2" : (t === "categorical" && Object.keys(cleaned.valueLabels).includes(cn)) ? "F4.0" : "A64";
+      const fmt = t === "numeric" ? "F8.2" : (t === "categorical" && Object.keys(cleaned.valueLabels).includes(cn)) ? "F4.0" : "A255";
       lines.push(`  ${cn} ${fmt}`);
     });
     lines.push(`.`, `CACHE.`, `EXECUTE.`, ``);
@@ -349,7 +436,7 @@
     if (scales.length) lines.push(`VARIABLE LEVEL ${scales.join(" ")} (SCALE).`);
     if (noms.length) lines.push(`VARIABLE LEVEL ${noms.join(" ")} (NOMINAL).`);
     lines.push(``, `DESCRIPTIVES VARIABLES=${scales.slice(0, 15).join(" ") || "ALL"} /STATISTICS=MEAN STDDEV MIN MAX.`, `RESTORE.`, ``);
-    return lines.join("\r\n");
+    return "\uFEFF" + lines.join("\r\n");
   }
 
   function buildRScript(cleaned, csvFileName) {
@@ -372,13 +459,17 @@
         lines.push(`df$${cn} <- as.Date(df$${cn})`);
       }
     });
+    lines.push(``, `# Original column names kept as variable labels (shown by View(df) and by labelled/haven tools)`);
+    cleaned.origToClean.forEach((m) => {
+      lines.push(`attr(df$${m.clean}, "label") <- "${m.orig.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`);
+    });
     lines.push(``, `# Quick post-import verification`, `str(df)`, `summary(df)`, ``);
     return lines.join("\n");
   }
 
   function buildStataDo(cleaned, csvFileName) {
     const lines = [
-      `* Analytica-Audit — Auto-Generated Stata Import & Labelling Do-File`,
+      `* Analytica-Audit — Auto-Generated Stata Import & Labelling Do-File (Stata 14 or later for Arabic labels)`,
       `import delimited using "${csvFileName}", varnames(1) encoding("utf-8") clear`,
       ``,
     ];
@@ -407,6 +498,9 @@
       `## Applied Cleaning Operations`,
       ...cleaned.log.map((item, i) => `${i + 1}. ${item}`),
       ``,
+      `## Cell-Level Changes`,
+      `${cleaned.changes.length}${cleaned.changesTruncated ? "+" : ""} change(s) are listed one by one in \`Changes_before_after.csv\` (Excel row, column, value before, value after, rule).`,
+      ``,
       `## Variable Name Mapping`,
       `| Original Header | Clean Export Name | Detected Type |`,
       `| --- | --- | --- |`,
@@ -422,6 +516,10 @@
     const csvTxt = toCsvString(cleaned.headers, cleaned.rows);
 
     zip.file("Data_Cleaning_Log.md", buildCleaningLog(cleaned, rawFileName));
+    zip.file("Changes_before_after.csv", toCsvString(
+      ["Excel row", "Column", "Before", "After", "Rule"],
+      cleaned.changes.map((c) => [c.row, c.column, c.before, c.after, c.rule])
+    ));
 
     if (cleaned.target === "excel") {
       const wb = global.XLSX.utils.book_new();

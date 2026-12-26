@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; worker-src 'self'">
   <title>Analytica Audit — Medical Excel Data Audit &amp; Forensics</title>
   <meta name="description" content="100% client-side medical Excel data audit, physiological equation verification, fabrication forensics, and code-library and generator signature detection.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +16,6 @@
   <script src="vendor/jszip.min.js" defer></script>
   <script src="vendor/xlsx.full.min.js" defer></script>
   <script src="forensic-engine.js" defer></script>
-  <script src="ml-scorer.js" defer></script>
   <script src="cleaner.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -165,6 +165,16 @@
       </button>
 
       <div id="statusBar" class="status-bar hidden"></div>
+
+      <div class="proof-box" id="proofBox">
+        <div class="proof-title"><span class="ar">دليل عدم الرفع</span><span class="en">No-upload proof</span></div>
+        <ul>
+          <li><span class="ar">الصفحة ممنوعة من إرسال أي بيانات: المتصفح نفسه يمنع أي رفع (قاعدة <bdi class="ltr">connect-src 'none'</bdi>).</span><span class="en">This page is not allowed to send data: the browser itself blocks any upload (<bdi class="ltr">connect-src 'none'</bdi> rule).</span></li>
+          <li><span class="ar">طلبات شبكة منذ فتح ملفك:</span><span class="en">Network requests since you opened your file:</span> <strong id="proofReqCount" class="ltr">0</strong></li>
+          <li><span class="ar">العمل بدون إنترنت:</span><span class="en">Works without internet:</span> <strong id="proofOffline">—</strong></li>
+          <li><span class="ar">جرّب بنفسك: افصل الإنترنت بعد فتح الصفحة، وسيعمل الفحص كالمعتاد.</span><span class="en">Try it yourself: turn off the internet after the page opens. The audit still works.</span></li>
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -174,6 +184,10 @@
      ======================================================================= -->
 <section id="report" class="band tint hidden">
   <div class="wrap">
+    <div class="print-only" style="margin-bottom:14px;">
+      <strong style="font-size:16pt;">Analytica Audit — Data Sheet Check Report</strong><br>
+      <span style="font-size:10pt;">analytica-lab.github.io/audit · Analytica Medical Research Consultancy</span>
+    </div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:22px;">
       <div>
         <span class="kick ltr">FORENSIC AUDIT REPORT</span>
@@ -184,7 +198,7 @@
       </div>
       <div class="row no-print" style="margin-top:0;">
         <button type="button" id="printPdfBtn" class="btn sm">
-          <span class="ar">طباعة / حفظ PDF</span><span class="en">Print / Save PDF</span>
+          <span class="ar">تقرير PDF للمشرف أو لجنة الأخلاقيات</span><span class="en">PDF report for supervisor or ethics committee</span>
         </button>
         <button type="button" id="exportMdBtn" class="btn sm ghost">
           <span class="ar">تصدير Markdown</span><span class="en">Export .md</span>
@@ -232,26 +246,18 @@
           <div class="kpi-label"><span class="ar">متغيرات رقمية</span><span class="en">Numeric Vars</span></div>
           <div id="kpiNum" class="kpi-val">0</div>
         </div>
-        <div class="kpi">
-          <div class="kpi-label"><span class="ar">احتمال الفبركة (ML)</span><span class="en">ML Risk Score</span></div>
-          <div id="kpiMl" class="kpi-val">—</div>
-        </div>
       </div>
 
-      <!-- Calibrated ML Model Bar -->
-      <div class="ml-bar">
-        <div>
-          <span class="mono" style="font-size:12px;color:var(--accent);">ML FORENSIC SCORER</span>
-          <div id="mlModelLabel" style="font-size:13.5px;color:var(--navy);font-weight:500;"></div>
-          <div id="mlDrivers" class="sdv-chips" style="margin-top:6px;"></div>
-        </div>
-        <div class="no-print" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <input type="file" id="modelFileInput" accept=".json" class="hidden">
-          <button type="button" id="loadModelBtn" class="btn sm ghost">
-            <span class="ar">تحميل موديل متدرّب (forensic_model.json)</span>
-            <span class="en">Load Custom forensic_model.json</span>
-          </button>
-        </div>
+      <!-- Report fingerprint: same file + same rule set = same Report ID -->
+      <div class="cert-box" id="reportCert">
+        <div class="cert-row"><span class="cert-k"><span class="ar">بصمة الملف (SHA-256)</span><span class="en">File fingerprint (SHA-256)</span></span><code id="certSha" class="ltr">—</code></div>
+        <div class="cert-row"><span class="cert-k"><span class="ar">رقم التقرير</span><span class="en">Report ID</span></span><code id="certReportId" class="ltr">—</code></div>
+        <div class="cert-row"><span class="cert-k"><span class="ar">إصدار قواعد الفحص</span><span class="en">Rule set version</span></span><code id="certRules" class="ltr">—</code></div>
+        <div class="cert-row"><span class="cert-k"><span class="ar">تاريخ الفحص</span><span class="en">Checked on</span></span><code id="certDate" class="ltr">—</code></div>
+        <p class="cert-note">
+          <span class="ar">تم الفحص داخل المتصفح، ولم يُرفع الملف إلى أي خادم. الملف نفسه مع إصدار القواعد نفسه يعطي رقم التقرير نفسه في أي وقت وعلى أي جهاز، فيستطيع المشرف أو لجنة الأخلاقيات التحقق بنفسه.</span>
+          <span class="en">The check ran inside the browser and the file was not uploaded to any server. The same file with the same rule set gives the same Report ID at any time, on any device, so a supervisor or ethics committee can confirm it themselves.</span>
+        </p>
       </div>
 
       <div class="guardrail-box">

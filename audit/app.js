@@ -79,6 +79,7 @@
   function loadBuffer(buffer, fileName, autoRun = false) {
     state.buffer = buffer;
     state.fileName = fileName;
+    proof.since = performance.now();
     setStatus("");
 
     try {
@@ -129,10 +130,10 @@
         sheetName: $("sheetSelect").value || undefined,
         groupCol: $("groupSelect").value || undefined,
       });
+      report.rulesetVersion = window.AnalyticaForensics.RULESET_VERSION;
+      report.fileSha256 = await sha256Hex(state.buffer);
+      report.reportId = await buildReportId(report);
       state.report = report;
-      if (window.AnalyticaMLScorer) {
-        report.mlAssessment = window.AnalyticaMLScorer.scoreReport(report);
-      }
       state.filter = "ALL";
       setStatus("");
       renderReport(report);
@@ -205,21 +206,11 @@
     $("kpiGreen").textContent = r.counts.GREEN;
     $("kpiNum").textContent = r.summaryStats.length;
 
-    // Render Calibrated ML Risk Scorer
-    if (window.AnalyticaMLScorer) {
-      r.mlAssessment = window.AnalyticaMLScorer.scoreReport(r);
-      const ml = r.mlAssessment;
-      const kpiMl = $("kpiMl");
-      kpiMl.textContent = `${ml.probabilityPct}%`;
-      kpiMl.className = `kpi-val ${ml.riskTier === "HIGH" ? "c-red" : ml.riskTier === "MODERATE" ? "c-amber" : "c-green"}`;
-      const mInfo = window.AnalyticaMLScorer.getActiveModelInfo();
-      $("mlModelLabel").textContent = mInfo.isCustom
-        ? `${mInfo.name}`
-        : (ar ? `${mInfo.name} — ارفع forensic_model.json المتدرّب على ملفاتك لرفع الدقة` : `${mInfo.name} — upload custom forensic_model.json trained on your corpus`);
-      $("mlDrivers").innerHTML = ml.topDrivers.length
-        ? ml.topDrivers.map((d) => `<span>${escapeHtml(ar ? d.labelAr : d.labelEn)} (+${d.contribution})</span>`).join("")
-        : `<span>${ar ? "لا توجد إشارات خطورة رئيسية" : "No elevated ML risk drivers"}</span>`;
-    }
+    // Report fingerprint block
+    $("certSha").textContent = r.fileSha256 || "—";
+    $("certReportId").textContent = r.reportId || "—";
+    $("certRules").textContent = r.rulesetVersion || "—";
+    $("certDate").textContent = r.timestamp ? `${r.timestamp} UTC` : "—";
 
     // 6-Domain Cards
     const domains = [
@@ -539,6 +530,62 @@
     });
   }
 
+  function renderChangePreview(cleaned) {
+    const ar = isAr();
+    const ch = cleaned.changes || [];
+    const head = `<div style="margin-top:10px;"><strong>${ar ? "قائمة التغييرات قبل وبعد" : "Before-and-after change list"}:</strong> ${ch.length}${cleaned.changesTruncated ? "+" : ""} ${ar ? "تغيير (القائمة كاملة في الملف Changes_before_after.csv داخل الحزمة)" : "change(s) (full list in Changes_before_after.csv inside the bundle)"}</div>`;
+    if (!ch.length) return head;
+    const rows = ch.slice(0, 8).map((c) => `<tr><td class="ltr">${escapeHtml(String(c.row))}</td><td>${escapeHtml(c.column)}</td><td>${escapeHtml(c.before)}</td><td>${escapeHtml(c.after)}</td><td>${escapeHtml(c.rule)}</td></tr>`).join("");
+    return head + `<div style="overflow-x:auto;"><table class="change-table"><thead><tr><th>${ar ? "صف Excel" : "Excel row"}</th><th>${ar ? "العمود" : "Column"}</th><th>${ar ? "قبل" : "Before"}</th><th>${ar ? "بعد" : "After"}</th><th>${ar ? "القاعدة" : "Rule"}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  // =========================================================================
+  // Report fingerprint (repeatable) and no-upload proof
+  // =========================================================================
+  async function sha256Hex(data) {
+    const buf = data instanceof ArrayBuffer ? data : new TextEncoder().encode(String(data));
+    const hash = await crypto.subtle.digest("SHA-256", buf);
+    return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // Report ID = hash of the file hash, rule set, sheet and findings. The run date is left out on purpose.
+  async function buildReportId(r) {
+    const core = {
+      file: r.fileSha256,
+      rules: r.rulesetVersion,
+      sheet: r.sheetAudited,
+      group: r.groupColDetected,
+      verdict: r.verdict,
+      findings: r.findings.map((f) => [f.severity, f.category, f.title, f.evidence]),
+    };
+    const hex = await sha256Hex(JSON.stringify(core));
+    return `AN-${hex.slice(0, 4)}-${hex.slice(4, 8)}-${hex.slice(8, 12)}`.toUpperCase();
+  }
+
+  const proof = { since: 0 };
+
+  function countRequestsSince(t) {
+    return performance.getEntriesByType("resource").filter((e) => e.startTime >= t && !/^(blob|data):/.test(e.name)).length;
+  }
+
+  function refreshProof() {
+    const ar = isAr();
+    if (proof.since) $("proofReqCount").textContent = String(countRequestsSince(proof.since));
+    const el = $("proofOffline");
+    const ready = "serviceWorker" in navigator && navigator.serviceWorker.controller;
+    el.textContent = ready ? (ar ? "جاهز ✓" : "ready ✓") : (ar ? "قيد التجهيز... (افتح الصفحة مرة أخرى)" : "preparing… (open the page once more)");
+    el.className = ready ? "ok" : "";
+  }
+
+  function initNoUploadProof() {
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(refreshProof).catch(() => {});
+      navigator.serviceWorker.addEventListener("controllerchange", refreshProof);
+    }
+    refreshProof();
+    setInterval(refreshProof, 2000);
+  }
+
   // =========================================================================
   // 5. Markdown & JSON Exporters
   // =========================================================================
@@ -548,7 +595,11 @@
       "",
       `- **File:** \`${r.fileName}\``,
       `- **Sheet:** \`${r.sheetAudited}\` (${r.nRows} rows × ${r.nCols} columns)`,
-      `- **Timestamp:** \`${r.timestamp}\``,
+      `- **Checked on:** \`${r.timestamp} UTC\``,
+      `- **File fingerprint (SHA-256):** \`${r.fileSha256 || "n/a"}\``,
+      `- **Rule set version:** \`${r.rulesetVersion || "n/a"}\``,
+      `- **Report ID:** \`${r.reportId || "n/a"}\` (same file + same rule set = same Report ID)`,
+      `- **Upload:** none. The check ran inside the browser.`,
       `- **Verdict:** **${r.verdict}** (RED: ${r.counts.RED} | AMBER: ${r.counts.AMBER} | INFO: ${r.counts.GREEN})`,
       "",
       "## Findings",
@@ -648,24 +699,7 @@
       downloadBlob(JSON.stringify(state.report, null, 2), `${base}_audit_report.json`, "application/json;charset=utf-8");
     });
 
-    // --- Custom ML Model Loader (forensic_model.json) ---
-    $("loadModelBtn").addEventListener("click", () => $("modelFileInput").click());
-    $("modelFileInput").addEventListener("change", (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const obj = JSON.parse(ev.target.result);
-          const name = window.AnalyticaMLScorer.loadCustomModel(obj);
-          if (state.report) renderReport(state.report);
-          setStatus((isAr() ? "تم تفعيل الموديل المتدرّب بنجاح: " : "Loaded custom ML model: ") + name);
-        } catch (err) {
-          setStatus((isAr() ? "ملف الموديل غير صالح: " : "Invalid model JSON: ") + err.message, true);
-        }
-      };
-      reader.readAsText(f);
-    });
+    initNoUploadProof();
 
     // --- Data Cleaning Studio & SPSS/R/JASP/Stata Export ---
     const getCleanOpts = () => ({
@@ -697,7 +731,8 @@
       const box = $("cleanPreviewBox");
       box.innerHTML = `<strong>${isAr() ? "معاينة خطة التنظيف" : "Cleaning Plan Preview"} (${cleaned.target.toUpperCase()}):</strong><br>` +
         `${cleaned.origRowCount}×${cleaned.origColCount} → <strong>${cleaned.cleanRowCount}×${cleaned.cleanColCount}</strong>` +
-        `<ul style="margin:8px 0 0;padding-inline-start:18px;">${cleaned.log.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`;
+        `<ul style="margin:8px 0 0;padding-inline-start:18px;">${cleaned.log.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` +
+        renderChangePreview(cleaned);
       box.classList.remove("hidden");
     });
 
